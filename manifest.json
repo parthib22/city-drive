@@ -3,12 +3,14 @@
   "versions": [
     {
       "id": "v1.0",
-      "date": "2026-12-29T23:06:09+05:30",
-      "note": "Document legacy versions v0.1-v0.12 with backfilled changelogs",
+      "date": "2026-12-30T00:15:30+05:30",
+      "note": "Workflow: annotated tag messages become the player-facing changelog",
       "changes": [
+        "Workflow: annotated tag messages become the player-facing changelog",
         "Document legacy versions v0.1-v0.12 with backfilled changelogs",
         "Initial commit: City Drive game + automated version publishing"
-      ]
+      ],
+      "summary": "Workflow: annotated tag messages become the player-facing changelog"
     },
     {
       "id": "v0.12",
