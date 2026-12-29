@@ -2,6 +2,9 @@ name: Publish Version
 
 # Fires when you push a tag (git tag v1.1 && git push origin v1.1)
 # or when you publish a release on GitHub (Draft a new release -> v1.2).
+#
+# Tip: use an annotated tag (git tag -a v1.1 -m "...") — its message becomes
+# the player-facing changelog on the homepage and in the release notes.
 on:
   push:
     tags: ["v*"]
@@ -39,11 +42,14 @@ jobs:
           PREV=$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)
           if [ -n "$PREV" ]; then RANGE="$PREV..$VERSION"; else RANGE="$VERSION"; fi
           echo "Changelog range: $RANGE"
+          TAGMSG=$(git tag -l --format='%(contents)' "$VERSION")
           {
-            echo "## What changed in $VERSION"
-            echo
-            echo "_Commits since ${PREV:-the beginning}_"
-            echo
+            # an annotated tag's message is the player-facing changelog — show it first
+            if [ -n "$TAGMSG" ]; then
+              echo "$TAGMSG"
+              echo
+            fi
+            echo "### Commits since ${PREV:-the beginning}"
             git log "$RANGE" --no-merges --format='- %s (%h)' | head -50
           } > /tmp/changelog.md
           git log "$RANGE" --no-merges --format='%s' | head -50 | node -e '
@@ -70,6 +76,7 @@ jobs:
           set -e
           NOTE=$(git log -1 --format=%s)
           DATE=$(git log -1 --format=%cI)
+          TAG_MESSAGE=$(git tag -l --format='%(contents)' "$VERSION")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
@@ -86,7 +93,7 @@ jobs:
           cp /tmp/payload/index.html /tmp/payload/style.css "versions/$VERSION/"
           cp -r /tmp/payload/dist "versions/$VERSION/dist"
           cp /tmp/payload/launcher.html index.html
-          VERSION="$VERSION" TAG_DATE="$DATE" TAG_NOTE="$NOTE" node -e '
+          VERSION="$VERSION" TAG_DATE="$DATE" TAG_NOTE="$NOTE" TAG_MESSAGE="$TAG_MESSAGE" node -e '
             const fs = require("fs");
             let m = { latest: "", versions: [] };
             if (fs.existsSync("manifest.json")) {
@@ -96,7 +103,9 @@ jobs:
             const changes = JSON.parse(fs.readFileSync("/tmp/changes.json", "utf8"));
             m.versions = m.versions.filter((v) => v.id !== process.env.VERSION);
             const entry = { id: process.env.VERSION, date: process.env.TAG_DATE, note: process.env.TAG_NOTE, changes };
-            if (old.summary) entry.summary = old.summary; // never wipe an AI changelog on republish
+            // annotated tag message = player-facing changelog; otherwise keep any existing summary
+            const summary = (process.env.TAG_MESSAGE || "").trim() || old.summary;
+            if (summary) entry.summary = summary;
             m.versions.push(entry);
             m.versions.sort((a, b) => new Date(b.date) - new Date(a.date));
             m.latest = m.versions[0].id;
