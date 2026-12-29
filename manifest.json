@@ -1,6 +1,15 @@
 {
-  "latest": "v0.12",
+  "latest": "v1.0",
   "versions": [
+    {
+      "id": "v1.0",
+      "date": "2026-12-29T23:06:09+05:30",
+      "note": "Document legacy versions v0.1-v0.12 with backfilled changelogs",
+      "changes": [
+        "Document legacy versions v0.1-v0.12 with backfilled changelogs",
+        "Initial commit: City Drive game + automated version publishing"
+      ]
+    },
     {
       "id": "v0.12",
       "date": "2026-12-29T12:20:28+05:30",
