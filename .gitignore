@@ -1,0 +1,12 @@
+# dependencies
+node_modules/
+
+# build output (CI builds it; kept locally only so the folder is playable as-is)
+dist/
+
+# legacy version zips (local archive, never published to git)
+_archive/
+
+# OS junk
+Thumbs.db
+.DS_Store

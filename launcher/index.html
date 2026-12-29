@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Drive — Play Any Version</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(1100px 500px at 50% -100px, #1c2547 0%, #0b0e1a 60%);
+    color: #e8ecf7;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .card {
+    width: min(480px, 100%);
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 18px;
+    padding: 40px 36px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  }
+  h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: 0.14em; }
+  .sub { color: #93a0c0; margin: 6px 0 26px; font-size: 0.95rem; }
+  .btn {
+    font: inherit; font-weight: 700; cursor: pointer; border: 0;
+    border-radius: 10px; padding: 13px 26px;
+    color: #08101f; background: #6fd3f7;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover { background: #93e0ff; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    color: #5c688a; font-size: 0.75rem; margin: 26px 0 14px;
+    text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1); }
+  .row { display: flex; gap: 8px; }
+  select {
+    flex: 1; font: inherit; color: #e8ecf7; background: #121830;
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px;
+    padding: 11px 12px; min-width: 0;
+  }
+  .info {
+    margin-top: 14px; padding: 12px 14px; text-align: left;
+    background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px; font-size: 0.88rem; color: #b9c3dd;
+    white-space: pre-line; min-height: 44px; line-height: 1.45;
+  }
+  .info b { color: #e8ecf7; }
+  #status { margin-top: 16px; color: #66739a; font-size: 0.82rem; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>CITY DRIVE</h1>
+  <p class="sub">a tiny three.js city &mdash; pick a version and play</p>
+
+  <button class="btn" id="play" disabled>&#9654;&nbsp; Play latest</button>
+
+  <div class="divider">older versions</div>
+  <div class="row">
+    <select id="list" aria-label="Choose a version"></select>
+    <button class="btn" id="load" style="padding: 11px 18px;">Load</button>
+  </div>
+  <div class="info" id="info">Loading versions&hellip;</div>
+  <p id="status"></p>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let manifest = null;
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const fmtDate = (d) => {
+    const t = new Date(d);
+    return isNaN(t) ? "" : t.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  };
+
+  function play(id) { location.href = "versions/" + encodeURIComponent(id) + "/"; }
+
+  function showInfo(v) {
+    const el = $("info");
+    if (!v) { el.textContent = "Loading versions\u2026"; return; }
+    let html = "<b>" + esc(v.id) + "</b>";
+    if (v.date) html += " \u00b7 " + esc(fmtDate(v.date));
+    if (v.note) html += "\n" + esc(v.note);
+    if (v.summary) html += "\n\n" + esc(v.summary);
+    el.innerHTML = html;
+  }
+
+  $("play").onclick = () => manifest && play(manifest.latest);
+  $("load").onclick = () => $("list").value && play($("list").value);
+  $("list").onchange = () => {
+    if (manifest) showInfo(manifest.versions.find((v) => v.id === $("list").value));
+  };
+
+  fetch("manifest.json?ts=" + Date.now(), { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((m) => {
+      manifest = m;
+      const sel = $("list");
+      sel.innerHTML = "";
+      for (const v of m.versions || []) {
+        const o = document.createElement("option");
+        o.value = v.id;
+        const d = new Date(v.date);
+        o.textContent = v.id + " \u00b7 " + (isNaN(d) ? "" : d.toLocaleDateString()) + (v.note ? " \u00b7 " + v.note : "");
+        sel.appendChild(o);
+      }
+      if ((m.versions || []).length) {
+        sel.value = m.versions[0].id;
+        showInfo(m.versions[0]);
+        $("status").textContent = m.versions.length + " version" + (m.versions.length > 1 ? "s" : "") + " available \u00b7 latest: " + m.latest;
+      } else {
+        $("info").textContent = "No versions published yet.";
+      }
+      $("play").disabled = !((m.versions || []).length);
+    })
+    .catch(() => {
+      $("info").textContent = "Could not load the version list.";
+      $("status").textContent = "Check that Pages is enabled (Settings \u2192 Pages \u2192 gh-pages branch).";
+    });
+</script>
+</body>
+</html>

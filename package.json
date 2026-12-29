@@ -1,0 +1,7 @@
+{
+  "name": "city-drive",
+  "private": true,
+  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/game.js" },
+  "dependencies": { "three": "0.160.0", "simplex-noise": "4.0.3" },
+  "devDependencies": { "esbuild": "0.24.0" }
+}
