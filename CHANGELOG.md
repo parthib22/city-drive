@@ -11,3 +11,79 @@ All notable changes to **City Drive**, newest first.
 - First tagged release — the game as it stood on Dec 29, 2026
 - Earlier builds (v0.1 – v0.12) were reconstructed from the local zip
   archive and published as legacy versions with backfilled changelogs
+
+## Legacy versions (v0.1 – v0.12)
+
+Reconstructed from the local zip archive (Dec 27–29, 2026). Changelogs were
+written by diffing each consecutive pair of snapshots.
+
+### v0.12 — 2026-12-29
+
+- Visual polish pass: the car gets rounded bodywork, glossy clearcoat paint and a soft contact shadow
+- Building facades are now drawn by shaders in world metres — shop fronts, glass windows and lit apartments
+- Camera and handling micro-tweaks
+
+### v0.11 — 2026-12-28
+
+- Water physics: plunge into the sea or docks and the car sinks with a splash, then respawns on the last road
+- Real gravity — the car falls when the ground drops away beneath it
+- The glTF milk truck retires; the procedural car returns
+- Airship, roads, terrain and props refined
+
+### v0.10 — 2026-12-28
+
+- A raymarched signed-distance-field airship drifts over the city — zero triangles
+- GPU-particle destruction debris
+- Optional embedded glTF "Cesium Milk Truck" model
+- Audio and car handling tweaks
+
+### v0.9 — 2026-12-28
+
+- Roads become lines in a warped space — they curve, meet at angles and include a diagonal expressway
+- Camera, car and city adapted to the new road network
+
+### v0.8 — 2026-12-28
+
+- All sound is synthesised live — engine, effects and ambience through a proper mixer with reverb (zero audio files)
+- Instanced clouds wrap around the camera, so the sky never runs out
+- New in-game settings menu: driving, graphics, sky and audio sliders
+- Settings persist between sessions
+
+### v0.7 — 2026-12-28
+
+- Distant skyline silhouettes rise on the horizon
+- Car physics, effects and quality settings tuned
+
+### v0.6 — 2026-12-28
+
+- Quick follow-up pass on city generation, props and chunk behaviour
+- Config tuning across the board
+
+### v0.5 — 2026-12-28
+
+- The city plan becomes a pure function of position — an endless, repeatable world
+- Distinct districts appear: sea, docks, airport runway and terminal
+- City, terrain and prop generation tuned together
+
+### v0.4 — 2026-12-28
+
+- The world is rebuilt as streaming chunks — you can drive beyond the original map bounds
+- Terrain and scattered street props are added
+- The old fixed world builder is retired
+
+### v0.3 — 2026-12-27
+
+- Buildings get real textures
+- Graphics pipeline consolidated, with quality presets added
+
+### v0.2 — 2026-12-27
+
+- Rebuilt as a proper project: esbuild bundles src/ into a single game.js
+- Culling added to keep draw calls low
+- A new effects module lays the groundwork for particles and trails
+
+### v0.1 — 2026-12-27
+
+- First playable build — a boxy red car driving through a small instanced-mesh city
+- Speedometer and minimap HUD, with collision against buildings
+- Plain browser scripts — no build step yet
