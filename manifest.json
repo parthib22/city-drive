@@ -3,14 +3,15 @@
   "versions": [
     {
       "id": "v1.0",
-      "date": "2026-12-30T00:15:30+05:30",
-      "note": "Workflow: annotated tag messages become the player-facing changelog",
+      "date": "2026-12-30T00:46:00+05:30",
+      "note": "Workflow: read the annotated tag message safely (fixes v1.0 summary)",
       "changes": [
+        "Workflow: read the annotated tag message safely (fixes v1.0 summary)",
         "Workflow: annotated tag messages become the player-facing changelog",
         "Document legacy versions v0.1-v0.12 with backfilled changelogs",
         "Initial commit: City Drive game + automated version publishing"
       ],
-      "summary": "Workflow: annotated tag messages become the player-facing changelog"
+      "summary": "• First release under git version control — from now on, tagging a version builds it and publishes it to the homepage automatically\n• Game content identical to v0.12, the last build from the zip archive"
     },
     {
       "id": "v0.12",
