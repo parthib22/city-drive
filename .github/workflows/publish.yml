@@ -42,7 +42,13 @@ jobs:
           PREV=$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)
           if [ -n "$PREV" ]; then RANGE="$PREV..$VERSION"; else RANGE="$VERSION"; fi
           echo "Changelog range: $RANGE"
-          TAGMSG=$(git tag -l --format='%(contents)' "$VERSION")
+          # the checkout action may fetch the tag peeled (commit-only); force-fetch the real tag object
+          git fetch -f -q origin "+refs/tags/${VERSION}:refs/tags/${VERSION}" >/dev/null 2>&1 || true
+          # annotated tag message = player-facing changelog; lightweight tags have none
+          TAGMSG=""
+          if [ "$(git cat-file -t "$VERSION" 2>/dev/null)" = "tag" ]; then
+            TAGMSG=$(git tag -l --format='%(contents)' "$VERSION")
+          fi
           {
             # an annotated tag's message is the player-facing changelog — show it first
             if [ -n "$TAGMSG" ]; then
@@ -76,7 +82,10 @@ jobs:
           set -e
           NOTE=$(git log -1 --format=%s)
           DATE=$(git log -1 --format=%cI)
-          TAG_MESSAGE=$(git tag -l --format='%(contents)' "$VERSION")
+          TAG_MESSAGE=""
+          if [ "$(git cat-file -t "$VERSION" 2>/dev/null)" = "tag" ]; then
+            TAG_MESSAGE=$(git tag -l --format='%(contents)' "$VERSION")
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
