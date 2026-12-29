@@ -1,0 +1,89 @@
+{
+  "latest": "v0.12",
+  "versions": [
+    {
+      "id": "v0.12",
+      "date": "2026-12-29T12:20:28+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Visual polish pass: the car gets rounded bodywork, glossy clearcoat paint and a soft contact shadow\n• Building facades are now drawn by shaders in world metres — shop fronts, glass windows and lit apartments\n• Camera and handling micro-tweaks"
+    },
+    {
+      "id": "v0.11",
+      "date": "2026-12-28T19:19:48+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Water physics: plunge into the sea or docks and the car sinks with a splash, then respawns on the last road\n• Real gravity — the car falls when the ground drops away beneath it\n• The glTF milk truck retires; the procedural car returns\n• Airship, roads, terrain and props refined"
+    },
+    {
+      "id": "v0.10",
+      "date": "2026-12-28T10:05:46+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• A raymarched signed-distance-field airship drifts over the city — zero triangles\n• GPU-particle destruction debris\n• Optional embedded glTF “Cesium Milk Truck” model\n• Audio and car handling tweaks"
+    },
+    {
+      "id": "v0.9",
+      "date": "2026-12-28T10:02:04+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Roads become lines in a warped space — they curve, meet at angles and include a diagonal expressway\n• Camera, car and city adapted to the new road network"
+    },
+    {
+      "id": "v0.8",
+      "date": "2026-12-28T00:57:07+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• All sound is synthesised live — engine, effects and ambience through a proper mixer with reverb (zero audio files)\n• Instanced clouds wrap around the camera, so the sky never runs out\n• New in-game settings menu: driving, graphics, sky and audio sliders\n• Settings persist between sessions"
+    },
+    {
+      "id": "v0.7",
+      "date": "2026-12-28T00:42:39+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Distant skyline silhouettes rise on the horizon\n• Car physics, effects and quality settings tuned"
+    },
+    {
+      "id": "v0.6",
+      "date": "2026-12-28T00:25:36+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Quick follow-up pass on city generation, props and chunk behaviour\n• Config tuning across the board"
+    },
+    {
+      "id": "v0.5",
+      "date": "2026-12-28T00:15:20+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• The city plan becomes a pure function of position — an endless, repeatable world\n• Distinct districts appear: sea, docks, airport runway and terminal\n• City, terrain and prop generation tuned together"
+    },
+    {
+      "id": "v0.4",
+      "date": "2026-12-28T00:02:06+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• The world is rebuilt as streaming chunks — you can drive beyond the original map bounds\n• Terrain and scattered street props are added\n• The old fixed world builder is retired"
+    },
+    {
+      "id": "v0.3",
+      "date": "2026-12-27T23:57:55+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Buildings get real textures\n• Graphics pipeline consolidated, with quality presets added"
+    },
+    {
+      "id": "v0.2",
+      "date": "2026-12-27T23:42:01+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• Rebuilt as a proper project: esbuild bundles src/ into a single game.js\n• Culling added to keep draw calls low\n• A new effects module lays the groundwork for particles and trails"
+    },
+    {
+      "id": "v0.1",
+      "date": "2026-12-27T23:29:51+05:30",
+      "note": "archived snapshot",
+      "changes": [],
+      "summary": "• First playable build — a boxy red car driving through a small instanced-mesh city\n• Speedometer and minimap HUD, with collision against buildings\n• Plain browser scripts — no build step yet"
+    }
+  ]
+}

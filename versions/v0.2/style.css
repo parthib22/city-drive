@@ -1,0 +1,11 @@
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#f2b88a;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 1px 4px #0008}
+canvas{display:block}
+#speed{position:fixed;right:24px;bottom:20px;font-size:18px}
+#speed b{font-size:56px;font-variant-numeric:tabular-nums}
+#map{position:fixed;left:20px;top:20px;border-radius:50%;border:3px solid #fff;background:#5d7a4a}
+#help{position:fixed;left:20px;bottom:20px;font-size:14px;max-width:55vw}
+#stats{position:fixed;right:16px;top:16px;font-size:13px}
+#touch{display:none;position:fixed;left:8px;right:8px;bottom:12px;gap:8px;touch-action:none;user-select:none}
+#touch button{flex:1;height:64px;font-size:20px;color:#fff;background:#0006;border:1px solid #fff8;border-radius:12px;touch-action:none}
+@media (pointer:coarse){#touch{display:flex}#help{display:none}#speed{bottom:90px}}
