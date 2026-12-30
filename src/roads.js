@@ -6,7 +6,7 @@ const rand = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3 + p) * 43758.545
 export const warp = (x, z) => [x + 30 * Math.sin(z / 130 + p) + 14 * Math.sin(x / 97 + z / 211),
   z + 30 * Math.sin(x / 150 + p * 2) + 14 * Math.sin(z / 83 + x / 190)];
 // axis 0 runs north-south, 1 east-west, 2 is the diagonal expressway
-export const GAP = [120, 135, 850];
+export const GAP = [150, 165, 1400];
 export function line(axis, i) {
   const pos = i * GAP[axis] + (axis < 2 ? (rand(i, axis) - 0.5) * 60 : 300);
   const width = axis === 2 || (axis === 0 && i % 5 === 0) ? 26 : rand(i, axis + 5) < 0.3 ? 18 : 10;
@@ -14,7 +14,7 @@ export function line(axis, i) {
 }
 export function massif(v, u) {
   const i = Math.round(u / GAP[0] / 5) * 5, k = Math.round(v / 720), cu = line(0, i).pos, cv = k * 720;
-  if (rand(i + 3, k + 11) > 0.15 || Math.hypot(cu, cv) < 600 || Math.abs((cu + cv) * R - line(2, Math.round(((cu + cv) * R - 300) / GAP[2])).pos) < 200) return null;
+  if (rand(i + 3, k + 11) > 0.15 || Math.abs(cv - railPos(cv, cu)) < 280 || Math.hypot(cu, cv) < 600 || Math.abs((cu + cv) * R - line(2, Math.round(((cu + cv) * R - 300) / GAP[2])).pos) < 200) return null;
   return { u: cu, v: cv, r: 170 };
 }
 export function exists(axis, i, t) { // some street stretches are missing: bigger blocks
@@ -22,15 +22,17 @@ export function exists(axis, i, t) { // some street stretches are missing: bigge
   const u = axis === 0 ? pos : axis === 1 ? t : (pos - t) * R, v = axis === 0 ? t : axis === 1 ? pos : (pos + t) * R;
   const m = massif(v, u); // only the highway goes through a mountain
   if (m && !(axis === 0 && width > 20) && Math.hypot(u - m.u, v - m.v) < m.r + 20) return false;
-  if (axis === 1 && Math.abs(mod(pos, 720) - 360) < 190) return false; // nothing crosses under a flyover ramp
+  if (axis === 1 && Math.abs(pos - railPos(pos, 0)) < 330) return false; // nothing crosses under a flyover ramp
   return true; // no random gaps
 }
-const mod = (a, n) => ((a % n) + n) % n;
-export const railPos = v => Math.round((v - 360) / 720) * 720 + 360;
+export function railPos(v, u) {
+  const k = Math.round((v - 360) / 960);
+  return 360 + k * 960 + (rand(k, 17) - 0.5) * 160 + (60 + rand(k, 23) * 70) * Math.sin(u / (260 + rand(k, 29) * 240) + k * 2.4);
+}
 // flyover over a railway: long, smooth ramps; never built beside water or the diagonal
 const flat = new Map();
 export function lift(v, u) {
-  const rv = railPos(v), d = Math.abs(v - rv);
+  const rv = railPos(v, u), d = Math.abs(v - rv);
   if (d >= 180) return 0;
   const key = Math.round(u) + ',' + rv;
   let no = flat.get(key);
@@ -43,15 +45,15 @@ export function lift(v, u) {
   return no ? 0 : 7 * k * k * (3 - 2 * k);
 }
 export function deckAt(x, z) {
-  const [u, v] = warp(x, z), l = line(0, Math.round(u / GAP[0] / 5) * 5);
-  return Math.abs(u - l.pos) < l.width / 2 + 0.5 ? lift(v, l.pos) : 0;
+  const [u, v] = warp(x, z), l = line(0, Math.round(u / GAP[0]));
+  return l.width > 10 && Math.abs(u - l.pos) < l.width / 2 + 0.5 ? lift(v, l.pos) : 0; // avenues and highways both fly over rail
 }
 export function tunnelAt(x, z) {
   const [u, v] = warp(x, z), m = massif(v, u);
   return !!m && Math.abs(u - m.u) < 17 && Math.abs(v - m.v) < m.r * 0.7;
 }
 export function roadAt(x, z, skip) {
-  const [u, v] = warp(x, z), best = { d: Math.abs(v - railPos(v)) - 5, axis: 3, width: 10, v, u };
+  const [u, v] = warp(x, z), best = { d: Math.abs(v - railPos(v, u)) - 6, axis: 3, width: 10, v, u };
   if (skip === 3) best.d = 1e9;
   for (let axis = 0; axis < 3; axis++) {
     if (axis === skip) continue;

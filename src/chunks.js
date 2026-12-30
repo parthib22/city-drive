@@ -20,7 +20,7 @@ export class WorldManager {
       s.vertexShader = 'varying float vSlope; varying vec3 vPos;\n' + s.vertexShader.replace('#include <begin_vertex>',
         `#include <begin_vertex>
          vPos = (modelMatrix * vec4(position,1.0)).xyz; vSlope = 1.0 - normal.y;
-         transformed.y += smoothstep(0.03,0.2,vSlope) * abs(sin(vPos.x*0.9)*sin(vPos.z*1.1) + sin(vPos.x*0.37+vPos.z*0.53)) * 0.8;`);
+         transformed.y += smoothstep(0.03,0.2,vSlope) * step(1.0, position.y) * abs(sin(vPos.x*0.9)*sin(vPos.z*1.1) + sin(vPos.x*0.37+vPos.z*0.53)) * 0.8;`);
       s.fragmentShader = 'varying float vSlope; varying vec3 vPos;\n' + s.fragmentShader.replace('#include <color_fragment>',
         `#include <color_fragment>
          float lum = dot(diffuseColor.rgb, vec3(0.333));

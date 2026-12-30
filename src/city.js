@@ -1,7 +1,7 @@
 // The city plan comes from seeded noise maps, so it never repeats and each seed differs
 import { createNoise2D } from 'simplex-noise';
 import { CFG } from './config.js';
-import { roadAt, massif, warp, tunnelAt } from './roads.js';
+import { roadAt, massif, warp, tunnelAt, railPos, line, GAP } from './roads.js';
 const S = CFG.CHUNK_SIZE;
 function seeded(n) {
   let a = (CFG.WORLD_SEED + n * 7919) | 0;
@@ -28,6 +28,10 @@ function airport(cx, cz) {
   const x = cx - rx * 8, z = cz - rz * 8, len = 3 + Math.floor(hash(rx, rz, 6) * 3);
   const x0 = Math.floor(hash(rx, rz, 7) * (8 - len)), z0 = 1 + Math.floor(hash(rx, rz, 8) * 5);
   if (x < x0 || x >= x0 + len) return null;
+  for (let a = 0; a <= len; a += 0.5) for (const b of [0, 1, 2]) {
+    const [u, v] = warp((rx * 8 + x0 + a) * S, (rz * 8 + z0 + b) * S), l = line(0, Math.round(u / GAP[0]));
+    if ((l.width === 26 && Math.abs(u - l.pos) < 30) || Math.abs(v - railPos(v, u)) < 45) return null;
+  }
   return z === z0 ? 'runway' : z === z0 + 1 ? 'terminal' : null;
 }
 function pickZone(cx, cz) {
@@ -74,7 +78,10 @@ export function isRoad(x, z) {
   return r.d < 0 && !(sea && r.axis !== 3 && r.width < 20); // only highways and rail cross the sea
 }
 export function vertexHeight(x, z) {
-  if (watery(x, z)) return -6;
+  // banks slope down into the water
+  const bank = Math.min(1, Math.max(0, (2.4 - riverDist(x, z)) / 1.6));
+  if (watery(x, z)) return -6 * Math.max(0.55, bank);
+  if (bank > 0) return -0.1 - 3.2 * bank;
   const h = mountain(x, z);
   if (h && tunnelAt(x, z)) return h; // the mountain stays whole over the tunnel
   const d = roadAt(x, z).d;

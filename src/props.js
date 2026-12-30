@@ -68,8 +68,8 @@ export function makeProps() {
     const list = {}, solids = [], o = new THREE.Object3D(), pick = a => a[(rnd() * a.length) | 0];
     o.rotation.order = 'YXZ';
     // world x, base y, world z, size, colour, heading, pitch
-    const add = (type, x, y, z, w, h, d, color = 0xffffff, yaw = 0, tilt = 0) => {
-      o.position.set(x, y + h / 2, z); o.scale.set(w, h, d); o.rotation.set(tilt, yaw, 0); o.updateMatrix(); log.push([type, (list[type] ??= []).length]);
+    const add = (type, x, y, z, w, h, d, color = 0xffffff, yaw = 0, tilt = 0, roll = 0) => {
+      o.position.set(x, y + h / 2, z); o.scale.set(w, h, d); o.rotation.set(tilt, yaw, roll); o.updateMatrix(); log.push([type, (list[type] ??= []).length]);
       (list[type]).push([o.matrix.clone(), new THREE.Color(color)]);
     };
     let log = [];
@@ -81,34 +81,47 @@ export function makeProps() {
 
     // roads and railway: short angled segments that follow each curved line
     const run = (axis, c, width, rail, present) => {
+      const at = q => rail ? railPos(c, q) : c; // rails wander
       const [u, v] = warp(ox + 32, oz + 32), mid = axis === 0 ? v : axis === 1 ? u : (v - u) * 0.7071;
       const built = q => {
-        const [a, b] = point(axis, c, q + 4), j = zone(Math.floor(a / S), Math.floor(b / S));
+        const [a, b] = point(axis, at(q + 4), q + 4), j = zone(Math.floor(a / S), Math.floor(b / S));
         return present(q) && !(j === 'sea' && !rail && width < 20) && j !== 'runway' && j !== 'terminal';
       };
       for (let t = Math.floor((mid - 80) / 8) * 8; t < mid + 80; t += 8) {
-        const a = point(axis, c, t), b = point(axis, c, t + 8), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+        const a = point(axis, at(t), t), b = point(axis, at(t + 8), t + 8), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
         if (!inside(x, z) || !built(t)) continue;
         const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.6;
-        const fly = axis === 0 && width > 20, y = fly ? lift(t + 4, c) : 0, slope = fly ? lift(t + 8, c) - lift(t, c) : 0;
+        const fly = axis === 0 && width > 10, y = fly ? lift(t + 4, c) : 0, slope = fly ? lift(t + 8, c) - lift(t, c) : 0;
         const tilt = -Math.atan(slope / 8), sx = Math.cos(yaw), sz = -Math.sin(yaw);
         // is this strip on top of a crossing road or rail?
         const crosses = off => !y && [-4, 0, 4].some(q => roadAt(x + sx * off + Math.sin(yaw) * q, z + sz * off + Math.cos(yaw) * q, rail ? 3 : axis).d < 0.5);
         const part = (off, base, w, h, color, d = len) => add('box', x + sx * off, y + base, z + sz * off, w, h, d, color, yaw, tilt);
-        const half = width / 2, wet = nearWater(x, z), urban = k !== 'country' && k !== 'lake';
+        const half = width / 2, wet = [-4, 0, 4].some(q => nearWater(x + Math.sin(yaw) * q, z + Math.cos(yaw) * q)), urban = k !== 'country' && k !== 'lake';
         for (const e of [-1, 1]) if (!built(t + e * 8)) { // the road ends: barrier and dead end sign
           const ex = x + Math.sin(yaw) * e * 4, ez = z + Math.cos(yaw) * e * 4;
+          if ([2, 8, 14].some(q => roadAt(ex + Math.sin(yaw) * e * q, ez + Math.cos(yaw) * e * q, axis).d < 1) || roadAt(ex, ez, axis).d < 1) continue;
           add('box', ex, 0, ez, width, 1, 0.6, 0xd62828, yaw); add('cyl', ex, 0, ez, 0.3, 4, 0.3, 0x444444);
           add('box', ex, 3, ez, 3, 1.8, 0.3, 0xffd34d, yaw); add('box', ex, 3.7, ez, 2, 0.35, 0.4, 0x14161a, yaw);
           for (let q = -half; q <= half; q += 2) block(ex + sx * q, ez + sz * q, 2, 2, y - 1, y + 3);
         }
         if (rail) {
-          part(0, -0.31, 9, 0.5, 0x3a3a3d); // gravel bed, also across roads
-          for (const q of [-2, 2]) add('box', x + Math.sin(yaw) * q, 0.14, z + Math.cos(yaw) * q, 6, 0.1, 0.9, 0x4a3628, yaw);
-          for (const s of [-1.5, 1.5]) part(s, 0.19, 0.3, 0.1, 0xc9ccd1);
+          part(0, -0.2, 7, 0.5, 0xb4b2ac); // light gravel, raised, with sloped shoulders
+          for (const s of [-1, 1]) add('box', x + sx * s * 4.3, y + 0.05, z + sz * s * 4.3, 1.8, 0.2, len, 0xa3a19b, yaw, 0, -s * 0.18);
+          for (const q of [-2, 2]) add('box', x + Math.sin(yaw) * q, 0.26, z + Math.cos(yaw) * q, 5, 0.1, 0.9, 0x4a3628, yaw);
+          for (const s of [-1.5, 1.5]) part(s, 0.32, 0.25, 0.1, 0x70757c);
+          if (wet) { // steel truss bridge
+            const steel = 0x5b7486;
+            for (const s of [-5.8, 5.8]) {
+              part(s, 0, 0.5, 0.6, steel); part(s, 7, 0.45, 0.45, steel);
+              add('box', x + sx * s - Math.sin(yaw) * 4, 0, z + sz * s - Math.cos(yaw) * 4, 0.4, 7.2, 0.4, steel, yaw);
+              add('box', x + sx * s, 3.4, z + sz * s, 0.3, 0.3, 10.6, steel, yaw, (t / 8 & 1 ? 1 : -1) * 0.72);
+              for (const q of [-3, -1, 1, 3]) block(x + sx * s + Math.sin(yaw) * q, z + sz * s + Math.cos(yaw) * q, 1.2, 1.2, -1, 5);
+            }
+            add('box', x, 7.1, z, 12, 0.3, 0.4, steel, yaw);
+          }
         } else {
-          part(0, -0.35, width, 0.5 + axis * 0.004, 0x4c4c4a);
-          for (let lane = -half + 5; lane <= half - 5; lane += 4) part(lane, 0.17, 0.25, 0.02, lane === 0 ? 0xffd34d : 0xeeeeee, lane === 0 ? len : 4);
+          part(0, -0.35, width, 0.5 + (width === 26 ? 0.03 : width === 18 ? 0.018 : 0.006) + axis * 0.003, 0x4c4c4a);
+          for (let lane = -half + 5; lane <= half - 5; lane += 4) if (!crosses(lane)) part(lane, 0.19, 0.12, 0.01, lane === 0 ? 0xffd34d : 0xeeeeee);
           if (width === 26 && !wet) for (const s of [-1, 1]) { // guardrails on expressways
             const off = s * (half - 0.3);
             if (crosses(off)) continue;
@@ -121,13 +134,13 @@ export function makeProps() {
             log = []; add('cyl', lx, 0, lz, 0.3, 6, 0.3, 0x555b66); add('lamp', lx, 5.8, lz, 0.9, 0.9, 0.9); fragile(block(lx, lz, 0.5, 0.5));
           }
         }
-        if (wet || y > 1) for (const s of [-1, 1]) { // railings on bridges and flyovers
-          const off = s * (rail ? 4.6 : half);
-          if (crosses(off)) continue;
-          part(off, 0.1, 0.4, 1.1, 0xb23a2e);
-          for (const q of [-3, -1, 1, 3]) block(x + sx * off + Math.sin(yaw) * q, z + sz * off + Math.cos(yaw) * q, 2, 2, y < 3.5 ? -1 : y - 1.5, y + 3);
+        if (!rail && (wet || y > 1)) for (const s of [-1, 1]) for (const q of [-3, -1, 1, 3]) {
+          const px = x + sx * s * half + Math.sin(yaw) * q, pz = z + sz * s * half + Math.cos(yaw) * q;
+          if (!y && roadAt(px, pz, axis).d < -0.2) continue;
+          add('box', px, y + slope * q / 8 + 0.1, pz, 0.4, 1.1, 2.4, 0xb23a2e, yaw, tilt);
+          block(px, pz, 2, 2, y < 3.5 ? -1 : y - 1.5, y + 3);
         }
-        if ((y > 3 || wet) && t % 24 === 0 && (wet || Math.abs(warp(x, z)[1] - railPos(warp(x, z)[1])) > 14)) {
+        if ((y > 3 || wet) && t % 24 === 0 && (wet || Math.abs(warp(x, z)[1] - railPos(warp(x, z)[1], warp(x, z)[0])) > 14)) {
           add('cyl', x, wet ? -6 : 0, z, 2.2, (wet ? 5.6 : -0.4) + y, 2.2, 0x8a8780);
           block(x, z, 2.2, 2.2, -8, y - 1.5);
         }
@@ -150,13 +163,13 @@ export function makeProps() {
       const c = axis === 0 ? u : axis === 1 ? v : (u + v) * 0.7071, n = Math.round((c - (axis === 2 ? 300 : 0)) / GAP[axis]);
       for (let i = n - 1; i <= n + 1; i++) run(axis, line(axis, i).pos, line(axis, i).width, false, t => exists(axis, i, t));
     }
-    run(1, railPos(v), 10, true, () => true);
+    run(1, v, 10, true, () => true);
 
     // signals and zebra crossings where north-south and east-west roads meet
     for (let i = Math.round(u / GAP[0]) - 1; i <= Math.round(u / GAP[0]) + 1; i++)
       for (let j = Math.round(v / GAP[1]) - 1; j <= Math.round(v / GAP[1]) + 1; j++) {
         const A = line(0, i), B = line(1, j), [x, z] = point(0, A.pos, B.pos);
-        if (!inside(x, z) || airport || k === 'sea' || k === 'country' || A.width > 20 || !exists(0, i, B.pos) || !exists(1, j, A.pos) || (A.width < 18 && B.width < 18) || riverDist(x, z) < 1.6 || mountain(x, z) > 10) continue;
+        if (!inside(x, z) || airport || k === 'sea' || k === 'country' || A.width > 20 || !exists(0, i, B.pos) || !exists(1, j, A.pos) || riverDist(x, z) < 1.6 || mountain(x, z) > 10) continue;
         const ax = A.width / 2 + 1, bz = B.width / 2 + 1;
         for (let q = -A.width / 2 + 1; q < A.width / 2; q += 2) add('box', x + q, 0.18, z - bz - 2, 1, 0.02, 3);
         for (const [s, g] of [[1, 'a'], [-1, 'b']]) {
@@ -186,9 +199,11 @@ export function makeProps() {
       for (const x of [14, 40]) plane(ox + x, 0, oz + 24, 0, pick([0xd62828, 0x2a9d8f, 0xf4a261]));
     } else if (k !== 'sea') {
       // railway station: platforms, canopy, hall and a waiting train
-      const su = Math.round(u / 1150) * 1150 + 60, [sx, sz] = point(1, railPos(v), su);
-      if (inside(sx, sz) && riverDist(sx, sz) > 1.8 && mountain(sx, sz) < 2) {
-        const b = point(1, railPos(v), su + 8), yaw = Math.atan2(b[0] - sx, b[1] - sz);
+      const su = Math.round(u / 1500) * 1500 + 60, [sx, sz] = point(1, railPos(v, su), su);
+      const clearOfRoads = () => { const [a, b] = point(1, railPos(v, su + 8), su + 8), h = Math.atan2(a - sx, b - sz);
+        return [-20, -10, 0, 10, 20].every(d => [-9, 0, 9, 15, 20].every(s => roadAt(sx + Math.cos(h) * s + Math.sin(h) * d, sz - Math.sin(h) * s + Math.cos(h) * d, 3).d > 1)); };
+      if (inside(sx, sz) && clearOfRoads() && riverDist(sx, sz) > 1.8 && mountain(sx, sz) < 2) {
+        const b = point(1, railPos(v, su + 8), su + 8), yaw = Math.atan2(b[0] - sx, b[1] - sz);
         const at = (side, d, base, w, h, l, c, type = 'box') => add(type, sx + Math.cos(yaw) * side + Math.sin(yaw) * d, base, sz - Math.sin(yaw) * side + Math.cos(yaw) * d, w, h, l, c, yaw);
         for (const s of [-7, 7]) { at(s, 0, 0, 4, 0.6, 40, 0x99958c); at(s, 0, 4.2, 4.5, 0.3, 30, 0xa9503c); for (const d of [-12, 0, 12]) at(s, d, 0.6, 0.3, 3.6, 0.3, 0x444a55); }
         at(15, 0, 0, 9, 8, 24, 0xe8d5b7, 'bld'); block(sx + Math.cos(yaw) * 15, sz - Math.sin(yaw) * 15, 12, 20);
