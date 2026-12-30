@@ -1,6 +1,18 @@
 {
-  "latest": "v1.0",
+  "latest": "v1.1",
   "versions": [
+    {
+      "id": "v1.1",
+      "date": "2026-12-30T11:45:09+05:30",
+      "note": "Pipeline: .prerelease marker marks a version as GitHub pre-release; homepage shows a badge",
+      "changes": [
+        "Pipeline: .prerelease marker marks a version as GitHub pre-release; homepage shows a badge",
+        "Realistic roads, truss rail bridges and sloped river banks",
+        "README: document the release ritual, fix project title"
+      ],
+      "summary": "• New: steel truss railway bridges over water — raised light-gravel deck with sloped shoulders\n• Changed: river banks now slope down into the water instead of clipping\n• Changed: fewer, wider-spaced roads with thin continuous lane lines and subtle height steps between road types\n• Changed: more junctions have signals, and wide avenues can now fly over railways\n• Changed: railways wander differently in every world and are rarer; stations and airports only appear clear of roads\n• Fixed: bridge railings are built in short segments so they meet cleanly at crossings; dead-end signs no longer sit on other roads",
+      "prerelease": true
+    },
     {
       "id": "v1.0",
       "date": "2026-12-30T00:46:00+05:30",

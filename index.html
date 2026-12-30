@@ -91,6 +91,7 @@
     const el = $("info");
     if (!v) { el.textContent = "Loading versions\u2026"; return; }
     let html = "<b>" + esc(v.id) + "</b>";
+    if (v.prerelease) html += " \u00b7 PRE-RELEASE";
     if (v.date) html += " \u00b7 " + esc(fmtDate(v.date));
     if (v.note) html += "\n" + esc(v.note);
     if (v.summary) html += "\n\n" + esc(v.summary);
@@ -113,7 +114,7 @@
         const o = document.createElement("option");
         o.value = v.id;
         const d = new Date(v.date);
-        o.textContent = v.id + " \u00b7 " + (isNaN(d) ? "" : d.toLocaleDateString()) + (v.note ? " \u00b7 " + v.note : "");
+        o.textContent = v.id + " \u00b7 " + (isNaN(d) ? "" : d.toLocaleDateString()) + (v.note ? " \u00b7 " + v.note : "") + (v.prerelease ? " \u00b7 PRE-RELEASE" : "");
         sel.appendChild(o);
       }
       if ((m.versions || []).length) {
