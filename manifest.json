@@ -4,7 +4,7 @@
     {
       "id": "v1.0",
       "date": "2026-12-30T00:46:00+05:30",
-      "note": "Workflow: read the annotated tag message safely (fixes v1.0 summary)",
+      "note": "First tagged release",
       "changes": [
         "Workflow: read the annotated tag message safely (fixes v1.0 summary)",
         "Workflow: annotated tag messages become the player-facing changelog",
