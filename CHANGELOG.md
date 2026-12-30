@@ -3,8 +3,20 @@
 All notable changes to **City Drive**, newest first.
 
 - Technical commit lists are attached to every GitHub release automatically.
-- Player-facing "what changed in the game" summaries are written for each
-  version by the changelog automation (and backfilled for legacy builds).
+- Player-facing changelogs are written at release time and live in each
+  version's git tag message (legacy v0.x versions were backfilled by diffing
+  the archived snapshots).
+
+## v1.1 (pre-release) — 2026-12-30
+
+- New: steel truss railway bridges over water — raised light-gravel deck with sloped shoulders
+- Changed: fewer, wider-spaced roads with thin continuous lane lines and subtle height steps between road types
+- Changed: river banks now slope down into the water instead of clipping
+- Changed: more junctions have signals, and wide avenues can now fly over railways
+- Changed: railways wander differently in every world and are rarer; stations and airports only appear clear of roads
+- Fixed: bridge railings are built in short segments so they meet cleanly at crossings; dead-end signs no longer sit on other roads
+
+Pre-release: visual QA still pending — river banks, truss bridges, flyovers and stations were not all confirmed on screen; driving onto a railway bridge is the key thing to check.
 
 ## v1.0 — 2026-12-29
 
