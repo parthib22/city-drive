@@ -7,6 +7,21 @@ All notable changes to **City Drive**, newest first.
   version's git tag message (legacy v0.x versions were backfilled by diffing
   the archived snapshots).
 
+## v1.2 (pre-release) — 2026-12-31
+
+- New: junction flyovers — busy crossings stack in one or two levels with smooth ramps, and the car rides the deck it is actually on
+- New: airports are far more common and properly laid out — long runways, terminals and grass airfield rings; roads and rail never cross them and the ground stays dry
+- New: signalised junctions get yellow boxes, stop lines and zebra crossings on all four arms
+- New: the railway is double-tracked, with a wider gravel bed and a siding at stations
+- Changed: the road network is sparser and calmer — wider spacing, fewer highways, more avenues, rural streets widened to two lanes, and the diagonal expressway is gone
+- Changed: coasts, lakes and rivers look natural — wavy shorelines, organic lake shapes, and no more phantom ponds
+- Changed: runways, rail junctions and busy intersections are always kept dry
+- Changed: the car drives more solidly — sub-stepped collision stops tunneling through barriers at speed, terrain following is steadier, and stacked decks no longer confuse it
+- Changed: the car reverts to its classic boxy shape with flat red paint
+- Fixed: sharper 2× minimap that hides destroyed buildings; crash sound only on tree hits; no flicker when dynamic resolution adapts
+
+Pre-release: the new world systems need visual QA — especially driving up onto a flyover deck, and checking airports and the double track on screen.
+
 ## v1.1 (pre-release) — 2026-12-30
 
 - New: steel truss railway bridges over water — raised light-gravel deck with sloped shoulders
