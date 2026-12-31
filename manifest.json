@@ -1,6 +1,23 @@
 {
-  "latest": "v1.2",
+  "latest": "v1.3",
   "versions": [
+    {
+      "id": "v1.3",
+      "date": "2027-01-01T02:14:09+05:30",
+      "note": "Pipeline: ship all root-level game assets in versions; mark v1.3 as pre-release",
+      "changes": [
+        "Pipeline: ship all root-level game assets in versions; mark v1.3 as pre-release",
+        "Launcher: simplify title",
+        "Installable PWA with offline play, gyro steering, and the box-cut UI theme",
+        "Refactor: update theme colors, improve layout, and enhance button styles in launcher",
+        "Test: trigger homepage sync workflow",
+        "Pipeline: auto-sync homepage on launcher pushes; releases carry all launcher assets",
+        "Modifies the launcher page and added city drive video to launcher assets",
+        "Post-release: remove .prerelease marker, document v1.2 in CHANGELOG"
+      ],
+      "summary": "• New: install City Drive as an app — Settings > App > Install app (or your browser menu / Add to Home Screen on iPhone); it keeps playing offline once installed\n• New: gyro steering on phones — turn your phone like a steering wheel (Settings > Controls > Gyro, with sensitivity; iPhones ask for motion access on the first tap)\n• Changed: the whole game UI gets the launcher's box-cut theme — black panels, hard edges, amber accents and new fonts; \"Menu\" is now \"Settings\" with a steering-wheel icon\n• Changed: every ordinary street is now a consistent two-lane width along its whole length",
+      "prerelease": true
+    },
     {
       "id": "v1.2",
       "date": "2026-12-31T18:51:34+05:30",
