@@ -1,0 +1,43 @@
+name: Sync Homepage
+
+# The website root (gh-pages branch) serves the homepage from launcher/ in this repo.
+# Any push to main that touches launcher/ republishes it automatically - no release needed.
+on:
+  push:
+    branches: [main]
+    paths: ["launcher/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sync launcher to gh-pages
+        run: |
+          set -e
+          if ! git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            echo "gh-pages branch does not exist yet - publish a release first."
+            exit 0
+          fi
+          # stash the launcher files before switching branches (gh-pages has no launcher/ dir)
+          mkdir -p /tmp/launcher
+          cp -r launcher/. /tmp/launcher/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages
+          git checkout -B gh-pages origin/gh-pages
+          # keep versions/ and manifest.json at the root; everything else is replaced by launcher/
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name versions ! -name manifest.json -exec rm -rf {} +
+          cp -r /tmp/launcher/. .
+          git add -A
+          git commit -m "Sync homepage from main" || echo "No changes"
+          git push origin gh-pages

@@ -34,7 +34,8 @@ jobs:
           mkdir -p /tmp/payload
           cp index.html style.css /tmp/payload/
           cp -r dist /tmp/payload/
-          cp launcher/index.html /tmp/payload/launcher.html
+          mkdir -p /tmp/payload/launcher
+          cp -r launcher/. /tmp/payload/launcher/
 
       - name: Generate technical changelog
         run: |
@@ -107,7 +108,7 @@ jobs:
           mkdir -p "versions/$VERSION"
           cp /tmp/payload/index.html /tmp/payload/style.css "versions/$VERSION/"
           cp -r /tmp/payload/dist "versions/$VERSION/dist"
-          cp /tmp/payload/launcher.html index.html
+          cp -r /tmp/payload/launcher/. .
           VERSION="$VERSION" TAG_DATE="$DATE" TAG_NOTE="$NOTE" TAG_MESSAGE="$TAG_MESSAGE" PRERELEASE_FLAG="$PRERELEASE_FLAG" node -e '
             const fs = require("fs");
             let m = { latest: "", versions: [] };
@@ -127,6 +128,6 @@ jobs:
             m.latest = m.versions[0].id;
             fs.writeFileSync("manifest.json", JSON.stringify(m, null, 2) + "\n");
           '
-          git add versions manifest.json index.html
+          git add -A
           git commit -m "Publish $VERSION" || echo "Nothing new to publish"
           git push origin gh-pages

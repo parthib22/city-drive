@@ -41,6 +41,7 @@ You can also publish by creating a **Release** on GitHub (with a `v*` tag) — s
 
 - `main` — the game source. This is what you edit.
 - `gh-pages` — the published website (homepage + `manifest.json` + `versions/`). Managed entirely by CI; never edit by hand.
-- `launcher/index.html` — the homepage source; published to the site root on every release.
+- `launcher/` — the homepage source (page + assets). Pushing to `main` auto-syncs it to the
+  site root — no release needed; releases also refresh it.
 - `CHANGELOG.md` — prose history of every version.
 - `_archive/` — legacy zip snapshots from before git (local only, gitignored).
