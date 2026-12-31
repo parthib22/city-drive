@@ -7,6 +7,15 @@ All notable changes to **City Drive**, newest first.
   version's git tag message (legacy v0.x versions were backfilled by diffing
   the archived snapshots).
 
+## v1.3 (pre-release) — 2027-01-01
+
+- New: install City Drive as an app — Settings > App > Install app (or your browser menu / Add to Home Screen on iPhone); it keeps playing offline once installed
+- New: gyro steering on phones — turn your phone like a steering wheel (Settings > Controls > Gyro, with sensitivity; iPhones ask for motion access on the first tap)
+- Changed: the whole game UI gets the launcher's box-cut theme — black panels, hard edges, amber accents and new fonts; "Menu" is now "Settings" with a steering-wheel icon
+- Changed: every ordinary street is now a consistent two-lane width along its whole length
+
+Pre-release: the install flow, offline play and gyro steering need testing on a real phone — desktop cannot verify device-orientation controls.
+
 ## v1.2 (pre-release) — 2026-12-31
 
 - New: junction flyovers — busy crossings stack in one or two levels with smooth ramps, and the car rides the deck it is actually on
