@@ -31,11 +31,16 @@ jobs:
         run: |
           npm ci
           npm run build
-          mkdir -p /tmp/payload
-          cp index.html style.css /tmp/payload/
-          cp -r dist /tmp/payload/
-          mkdir -p /tmp/payload/launcher
-          cp -r launcher/. /tmp/payload/launcher/
+          # the playable version = the whole repo minus source, tooling and archives,
+          # so new root-level game assets (sw.js, icons, ...) ship automatically
+          mkdir -p /tmp/payload /tmp/launcher
+          tar -cf - --exclude='./.git' --exclude='./.github' --exclude='./node_modules' \
+                   --exclude='./src' --exclude='./launcher' --exclude='./_archive' \
+                   --exclude='./README.md' --exclude='./CHANGELOG.md' \
+                   --exclude='./package.json' --exclude='./package-lock.json' \
+                   --exclude='./.gitignore' --exclude='./.prerelease' \
+                   . | tar -xf - -C /tmp/payload
+          cp -r launcher/. /tmp/launcher/
 
       - name: Generate technical changelog
         run: |
@@ -106,9 +111,8 @@ jobs:
           # keep only versions/ and manifest.json at the root (index.html is re-copied below)
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name versions ! -name manifest.json -exec rm -rf {} +
           mkdir -p "versions/$VERSION"
-          cp /tmp/payload/index.html /tmp/payload/style.css "versions/$VERSION/"
-          cp -r /tmp/payload/dist "versions/$VERSION/dist"
-          cp -r /tmp/payload/launcher/. .
+          cp -r /tmp/payload/. "versions/$VERSION/"
+          cp -r /tmp/launcher/. .
           VERSION="$VERSION" TAG_DATE="$DATE" TAG_NOTE="$NOTE" TAG_MESSAGE="$TAG_MESSAGE" PRERELEASE_FLAG="$PRERELEASE_FLAG" node -e '
             const fs = require("fs");
             let m = { latest: "", versions: [] };
