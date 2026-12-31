@@ -4,7 +4,7 @@
     {
       "id": "v1.3",
       "date": "2027-01-01T02:14:09+05:30",
-      "note": "Pipeline: ship all root-level game assets in versions; mark v1.3 as pre-release",
+      "note": "Installable app + gyro steering",
       "changes": [
         "Pipeline: ship all root-level game assets in versions; mark v1.3 as pre-release",
         "Launcher: simplify title",
