@@ -9,7 +9,7 @@ export const warp = (x, z) => [x + 30 * Math.sin(z / 130 + p) + 14 * Math.sin(x 
 export const GAP = [190, 210, 1800];
 export function line(axis, i) {
   const pos = i * GAP[axis] + (axis < 2 ? (rand(i, axis) - 0.5) * 60 : 300);
-  const width = axis === 2 || (axis === 0 && i % 9 === 0) ? 26 : rand(i, axis + 5) < 0.6 ? 18 : 10;
+  const width = axis === 2 || (axis === 0 && i % 9 === 0) ? 26 : 18; // one width per road for its whole length
   return { pos, width };
 }
 export function massif(v, u) {

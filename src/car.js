@@ -4,6 +4,7 @@ import { point, line } from "./roads.js";
 import * as THREE from "three";
 import { CFG } from "./config.js";
 import { down } from "./input.js";
+import { tilt } from "./tilt.js";
 import { heightAt } from "./terrain.js";
 export class Car {
   constructor(scene) {
@@ -45,7 +46,7 @@ export class Car {
   }
   update(dt, solids) {
     const gas = down('KeyW', 'ArrowUp'), back = down('KeyS', 'ArrowDown');
-    const steer = (down('KeyA', 'ArrowLeft') ? 1 : 0) - (down('KeyD', 'ArrowRight') ? 1 : 0);
+    const steer = (down('KeyA', 'ArrowLeft') ? 1 : 0) - (down('KeyD', 'ArrowRight') ? 1 : 0) || tilt.steer;
     const drift = down('Space');
     let fx = Math.sin(this.heading), fz = Math.cos(this.heading);
     let fwd = this.vx * fx + this.vz * fz;           // speed along the car
