@@ -3,82 +3,585 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0B1220">
+<meta name="description" content="A tiny three.js city — pick a version and play.">
 <title>City Drive — Play Any Version</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b1220'/%3E%3Cg%20fill='%23ffc58a'%3E%3Crect%20x='14'%20y='30'%20width='8'%20height='20'%20rx='2'/%3E%3Crect%20x='26'%20y='20'%20width='8'%20height='30'%20rx='2'/%3E%3Crect%20x='38'%20y='26'%20width='8'%20height='24'%20rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("js");</script>
 <style>
+  /* ============================================================
+     CITY DRIVE · launcher
+     Game-matched theme: sunset city over a gameplay video backdrop
+     60% deep navy base · 30% glass surfaces · 10% warm amber accent
+     Palette sourced from the game: sun 0xffc58a · car 0xe63946 ·
+     water 0x3d7ea6 · menu panel #172033 · overlay #0b1220
+     ============================================================ */
+
+  /* ---------- Design tokens ---------- */
+  :root {
+    /* 60% — base (game menu overlay #0b1220) */
+    --bg: #0b1220;
+    --glow-warm: rgba(255, 197, 138, 0.10);  /* game sun 0xffc58a */
+    --glow-teal: rgba(61, 126, 166, 0.16);   /* game water #3d7ea6 */
+
+    /* 30% — surfaces & lines (game menu panel #172033) */
+    --surface-1: rgba(255, 255, 255, 0.05);
+    --surface-2: rgba(255, 255, 255, 0.08);
+    --surface-3: rgba(255, 255, 255, 0.11);
+    --surface-inset: rgba(5, 9, 18, 0.62);
+    --border: rgba(167, 186, 219, 0.16);
+    --border-strong: rgba(167, 186, 219, 0.34);
+    --border-accent: rgba(255, 197, 138, 0.45);
+
+    /* 10% — accent (game sun & menu headings #ffc58a) */
+    --accent: #ffc58a;
+    --accent-strong: #ffdcae;
+    --accent-ink: #241305;
+    --warn: #ff9aa5;      /* pre-release badge */
+    --red: #e63946;       /* the car */
+    --teal: #3d7ea6;      /* the water */
+
+    /* text */
+    --text: #f2efe9;
+    --text-2: #b0b6c4;
+    --text-3: #8d95a8;
+
+    /* type */
+    --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --fs-display: clamp(2.65rem, 6.5vw, 4.4rem);
+    --fs-sub: clamp(1.02rem, 2.4vw, 1.15rem);
+
+    /* radii */
+    --r-sm: 9px;
+    --r-md: 13px;
+    --r-lg: 18px;
+    --r-xl: 24px;
+
+    /* spacing scale (4px base) */
+    --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+    --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 40px; --sp-9: 56px;
+
+    /* elevation */
+    --shadow-card: 0 1px 2px rgba(2, 5, 14, 0.4), 0 24px 48px -16px rgba(2, 5, 14, 0.55);
+    --shadow-card-hover: 0 1px 2px rgba(2, 5, 14, 0.4), 0 36px 72px -18px rgba(2, 5, 14, 0.65), 0 0 0 1px rgba(255, 197, 138, 0.08);
+    --shadow-cta: 0 1px 2px rgba(2, 5, 14, 0.35), 0 14px 30px -10px rgba(255, 177, 92, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    --shadow-cta-hover: 0 2px 4px rgba(2, 5, 14, 0.35), 0 20px 44px -10px rgba(255, 177, 92, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+
+    /* motion */
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    color-scheme: dark;
+  }
+
+  /* ---------- Reset & base ---------- */
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: radial-gradient(1100px 500px at 50% -100px, #1c2547 0%, #0b0e1a 60%);
-    color: #e8ecf7;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text);
     min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ---------- Backdrop: looping gameplay video + dark tint ---------- */
+  .bg-video {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* crops to fill any screen, any aspect ratio */
+    z-index: -2;
+    background: var(--bg);
+    pointer-events: none;
+  }
+
+  .bg-tint {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg,
+        rgba(11, 18, 32, 0.78) 0%,
+        rgba(11, 18, 32, 0.62) 30%,
+        rgba(9, 14, 26, 0.70) 68%,
+        rgba(6, 10, 20, 0.90) 100%),
+      radial-gradient(120% 80% at 18% 0%, var(--glow-teal), transparent 55%),
+      radial-gradient(90% 70% at 85% 100%, var(--glow-warm), transparent 60%);
+  }
+
+  ::selection { background: rgba(255, 197, 138, 0.30); color: #fff; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Layout shell ---------- */
+  .shell {
+    width: min(1100px, 100% - clamp(40px, 7vw, 72px));
+    margin-block: auto;
+    margin-inline: auto;
+    padding-block: clamp(36px, 6vh, 72px) clamp(28px, 4vh, 56px);
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead { position: relative; margin-bottom: clamp(28px, 4.5vw, 44px); }
+
+  /* Soft localized scrim: deepens the video only behind the headline
+     so the gameplay stays bright everywhere else */
+  .masthead::before {
+    content: "";
+    position: absolute;
+    inset: -44px -8px -28px -8px;
+    z-index: -1;
+    background: radial-gradient(58% 78% at 28% 38%, rgba(6, 10, 20, 0.55), transparent 72%);
+    pointer-events: none;
+  }
+
+  /* Text sitting directly on the video gets a legibility shadow */
+  .mast-top, .sub, .foot-inner {
+    text-shadow: 0 1px 3px rgba(3, 6, 14, 0.7), 0 2px 14px rgba(3, 6, 14, 0.45);
+  }
+
+  .mast-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-5);
+    margin-bottom: clamp(16px, 2.5vw, 22px);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--accent);
+  }
+
+  .status {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 6px 15px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(13, 20, 36, 0.72);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .status::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 197, 138, 0.8);
+    animation: pulse 2.6s ease-in-out infinite;
+  }
+  .status.err { border-color: rgba(230, 57, 70, 0.45); color: #ff9aa5; }
+  .status.err::before {
+    background: #ff6b78;
+    box-shadow: 0 0 10px rgba(230, 57, 70, 0.8);
+    animation: none;
+  }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: var(--fs-display);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: var(--sp-3);
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .wordmark {
+      background: linear-gradient(180deg, #ffffff 18%, #ffd9ae 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 12px rgba(3, 6, 14, 0.55));
+    }
+  }
+
+  .sub {
+    font-size: var(--fs-sub);
+    color: var(--text);
+    max-width: 56ch;
+    text-wrap: balance;
+  }
+
+  /* ---------- Split layout ---------- */
+  .split {
     display: grid;
-    place-items: center;
-    padding: 24px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: var(--sp-5);
+    align-items: stretch;
   }
+
+  /* ---------- Cards (glass surfaces) ---------- */
   .card {
-    width: min(480px, 100%);
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 18px;
-    padding: 40px 36px;
+    position: relative;
+    padding: clamp(24px, 3vw, 34px);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    background: linear-gradient(180deg, rgba(32, 45, 74, 0.82), rgba(17, 26, 46, 0.78));
+    box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    transition: transform 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+
+  /* ---------- Hero (play card) ---------- */
+  .hero {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: clamp(260px, 32vh, 330px);
     text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
   }
-  h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: 0.14em; }
-  .sub { color: #93a0c0; margin: 6px 0 26px; font-size: 0.95rem; }
+
+  .hero-art {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 72% at 50% 112%, rgba(255, 197, 138, 0.15), transparent 70%),
+      radial-gradient(45% 60% at 76% 6%, rgba(61, 126, 166, 0.13), transparent 72%);
+    background-size: auto, auto;
+    -webkit-mask-image: radial-gradient(88% 100% at 50% 68%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(88% 100% at 50% 68%, #000 30%, transparent 100%);
+  }
+
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: var(--text-3);
+    margin-bottom: var(--sp-5);
+  }
+
+  .hero-note {
+    margin-top: var(--sp-5);
+    max-width: 42ch;
+    color: var(--text-3);
+    font-size: 0.87rem;
+  }
+
+  /* ---------- Buttons ---------- */
   .btn {
-    font: inherit; font-weight: 700; cursor: pointer; border: 0;
-    border-radius: 10px; padding: 13px 26px;
-    color: #08101f; background: #6fd3f7;
-    transition: background 0.15s, transform 0.1s;
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: var(--r-md);
+    transition:
+      transform 0.18s var(--ease),
+      background-color 0.2s var(--ease),
+      border-color 0.2s var(--ease),
+      box-shadow 0.3s var(--ease),
+      opacity 0.2s var(--ease);
   }
-  .btn:hover { background: #93e0ff; }
-  .btn:active { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.4; cursor: default; }
-  .divider {
-    display: flex; align-items: center; gap: 12px;
-    color: #5c688a; font-size: 0.75rem; margin: 26px 0 14px;
-    text-transform: uppercase; letter-spacing: 0.12em;
+  .btn:active { transform: scale(0.98); }
+
+  .btn-play {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    padding: 17px 26px;
+    font-weight: 600;
+    font-size: 1.02rem;
+    letter-spacing: -0.01em;
+    color: var(--accent-ink);
+    background: linear-gradient(180deg, #ffdcae, #ffb15c);
+    box-shadow: var(--shadow-cta);
   }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.1); }
-  .row { display: flex; gap: 8px; }
+  .btn-play:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffe7c6, #ffc073);
+    box-shadow: var(--shadow-cta-hover);
+    transform: translateY(-1px);
+  }
+  .btn-play:disabled {
+    opacity: 0.45;
+    cursor: default;
+    box-shadow: 0 1px 2px rgba(2, 5, 14, 0.35);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 22px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover {
+    background: var(--surface-3);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+
+  /* ---------- Version panel ---------- */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+  }
+
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-3);
+  }
+  .panel-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .row {
+    display: flex;
+    gap: var(--sp-3);
+  }
+
+  .select-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 17px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--text-3);
+    border-bottom: 1.5px solid var(--text-3);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+
   select {
-    flex: 1; font: inherit; color: #e8ecf7; background: #121830;
-    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px;
-    padding: 11px 12px; min-width: 0;
+    width: 100%;
+    height: 48px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text);
+    background: #0d1526;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 0 40px 0 14px;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
   }
+  select:hover { border-color: var(--border-strong); background: #101c33; }
+  select:focus-visible { border-color: var(--border-accent); }
+
+  /* ---------- Release info card ---------- */
   .info {
-    margin-top: 14px; padding: 12px 14px; text-align: left;
-    background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 10px; font-size: 0.88rem; color: #b9c3dd;
-    white-space: pre-line; min-height: 44px; line-height: 1.45;
+    flex: 1;
+    min-height: 96px;
+    padding: 15px 17px;
+    background: var(--surface-inset);
+    border: 1px solid rgba(151, 168, 205, 0.10);
+    border-radius: var(--r-md);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: var(--text-2);
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
-  .info b { color: #e8ecf7; }
-  #status { margin-top: 16px; color: #66739a; font-size: 0.82rem; min-height: 1.2em; }
+  .info b {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1px 9px 2px;
+    border: 1px solid rgba(230, 57, 70, 0.45);
+    border-radius: 999px;
+    background: rgba(230, 57, 70, 0.14);
+    color: var(--warn);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.6;
+    vertical-align: 1px;
+  }
+
+  /* ---------- Footer ---------- */
+  .foot {
+    width: min(1100px, 100% - clamp(40px, 7vw, 72px));
+    margin-inline: auto;
+    padding-bottom: clamp(20px, 3.5vh, 36px);
+  }
+  .foot-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-5);
+    padding-top: var(--sp-5);
+    border-top: 1px solid var(--border);
+  }
+  .foot-line { font-size: 0.85rem; color: var(--text-2); }
+  .foot-meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+
+  /* ---------- Entrance reveals ---------- */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  html.js .reveal { opacity: 0; }
+  html.js .reveal.in {
+    opacity: 1;
+    animation: rise 0.7s var(--ease) backwards;
+    animation-delay: var(--d, 0s);
+  }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    html.js .reveal,
+    html.js .reveal.in {
+      opacity: 1 !important;
+      animation: none !important;
+      transform: none !important;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 920px) {
+    .split { grid-template-columns: 1fr; }
+    .hero { min-height: 240px; }
+  }
+
+  @media (max-width: 480px) {
+    .btn-ghost { padding: 0 18px; }
+    .status { padding: 5px 12px; }
+  }
 </style>
 </head>
 <body>
-<main class="card">
-  <h1>CITY DRIVE</h1>
-  <p class="sub">a tiny three.js city &mdash; pick a version and play</p>
 
-  <button class="btn" id="play" disabled>&#9654;&nbsp; Play latest</button>
+<video class="bg-video" src="city-drive.mp4" poster="city-drive-poster.jpg" autoplay muted loop playsinline preload="auto" aria-hidden="true" disablepictureinpicture></video>
+<div class="bg-tint" aria-hidden="true"></div>
 
-  <div class="divider">older versions</div>
-  <div class="row">
-    <select id="list" aria-label="Choose a version"></select>
-    <button class="btn" id="load" style="padding: 11px 18px;">Load</button>
-  </div>
-  <div class="info" id="info">Loading versions&hellip;</div>
-  <p id="status"></p>
+<main class="shell">
+  <header class="masthead reveal">
+    <div class="mast-top">
+      <p class="eyebrow">play any version</p>
+      <p class="status" id="status" role="status"></p>
+    </div>
+    <h1 class="wordmark">CITY DRIVE</h1>
+    <p class="sub">a tiny three.js city &mdash; pick a version and play</p>
+  </header>
+
+  <section class="split" aria-label="Choose a version to play">
+    <article class="card hero reveal" style="--d: 0.08s">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <p class="hero-kicker">Start your engine</p>
+        <button class="btn btn-play" id="play" disabled><span aria-hidden="true">&#9654;</span>&nbsp; Play latest</button>
+        <p class="hero-note">The newest published build &mdash; runs in your browser, no install.</p>
+      </div>
+    </article>
+
+    <article class="card panel reveal" style="--d: 0.16s">
+      <h2 class="panel-title">older versions</h2>
+      <div class="row">
+        <div class="select-wrap">
+          <select id="list" aria-label="Choose a version"></select>
+        </div>
+        <button class="btn btn-ghost" id="load">Load</button>
+      </div>
+      <div class="info" id="info" aria-live="polite">Loading versions&hellip;</div>
+    </article>
+  </section>
 </main>
+
+<footer class="foot reveal" style="--d: 0.24s">
+  <div class="foot-inner">
+    <p class="foot-line">City Drive &mdash; Play Any Version</p>
+    <p class="foot-meta">three.js &middot; WebGL</p>
+  </div>
+</footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
   let manifest = null;
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    (c) => ({ "&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;" }[c]));
 
   const fmtDate = (d) => {
     const t = new Date(d);
@@ -91,7 +594,7 @@
     const el = $("info");
     if (!v) { el.textContent = "Loading versions\u2026"; return; }
     let html = "<b>" + esc(v.id) + "</b>";
-    if (v.prerelease) html += " \u00b7 PRE-RELEASE";
+    if (v.prerelease) html += ' \u00b7 <span class="badge">PRE-RELEASE</span>';
     if (v.date) html += " \u00b7 " + esc(fmtDate(v.date));
     if (v.note) html += "\n" + esc(v.note);
     if (v.summary) html += "\n\n" + esc(v.summary);
@@ -128,8 +631,33 @@
     })
     .catch(() => {
       $("info").textContent = "Could not load the version list.";
-      $("status").textContent = "Check that Pages is enabled (Settings \u2192 Pages \u2192 gh-pages branch).";
+      const st = $("status");
+      st.textContent = "Check that Pages is enabled (Settings \u2192 Pages \u2192 gh-pages branch).";
+      st.classList.add("err");
     });
+
+  /* Entrance reveals — CSS honors prefers-reduced-motion */
+  const reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }
+      }
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    reveals.forEach((el) => io.observe(el));
+  } else {
+    reveals.forEach((el) => el.classList.add("in"));
+  }
+
+  /* Backdrop gameplay video: pause for reduced-motion users */
+  const bgVideo = document.querySelector(".bg-video");
+  if (bgVideo && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    bgVideo.removeAttribute("autoplay");
+    bgVideo.pause();
+  }
 </script>
 </body>
 </html>
