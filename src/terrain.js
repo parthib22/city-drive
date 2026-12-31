@@ -14,8 +14,8 @@ const STEP = CFG.CHUNK_SIZE / CFG.SEGMENTS;
 // Surface height: road and bridge decks first, otherwise the drawn terrain triangles
 export function heightAt(x, z, y = 0) {
   if (isRoad(x, z)) {
-    const up = deckAt(x, z);
-    return up > 0 && y > up - 2.5 ? up + 0.2 : 0.2; // on the flyover, or under it
+    const up = deckAt(x, z, y);
+    return up + 0.2;
   }
   const ix = Math.floor(x / STEP), iz = Math.floor(z / STEP), fx = x / STEP - ix, fz = z / STEP - iz;
   const h = (i, k) => vertexHeight((ix + i) * STEP, (iz + k) * STEP);

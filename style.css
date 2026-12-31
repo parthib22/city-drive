@@ -1,9 +1,9 @@
 *{margin:0;padding:0;box-sizing:border-box}
-body{overflow:hidden;background:#f2b88a;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 1px 4px #0008}
+body{overflow:hidden;background:#1a2030;color:#fff;font-family:system-ui,sans-serif;text-shadow:0 1px 4px #0008}
 canvas{display:block}
 #speed{position:fixed;right:24px;bottom:20px;font-size:18px}
 #speed b{font-size:56px;font-variant-numeric:tabular-nums}
-#map{position:fixed;left:20px;top:20px;border-radius:50%;border:3px solid #fff;background:#5d7a4a}
+#map{width:180px;height:180px;position:fixed;left:20px;top:20px;border-radius:50%;border:3px solid #fff;background:#5d7a4a}
 #help{position:fixed;left:20px;bottom:20px;font-size:14px;max-width:55vw}
 #stats{position:fixed;right:16px;top:16px;font-size:13px}
 #touch{display:none;position:fixed;left:8px;right:8px;bottom:12px;gap:8px;touch-action:none;user-select:none}

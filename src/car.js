@@ -1,4 +1,3 @@
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { isRoad, zone, nearWater } from "./city.js";
 import { deckAt } from "./roads.js";
 import { point, line } from "./roads.js";
@@ -10,15 +9,15 @@ export class Car {
   constructor(scene) {
     this.mesh = new THREE.Group();
     const part = (geo, color, x, y, z) => {
-      const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.04 }));
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.4 }));
       m.position.set(x, y, z);
       this.mesh.add(m);
       return m;
     };
-    const B = (w, h, d) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.4);
-    part(B(2.4, 0.8, 4.6), 0x9a111c, 0, 1, 0);
+    const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    part(B(2.4, 0.8, 4.6), 0xe63946, 0, 1, 0);
     part(B(2.1, 0.8, 2.2), 0x1d3557, 0, 1.75, -0.3);
-    part(B(2.2, 0.15, 1.8), 0x9a111c, 0, 2.2, -0.35);
+    part(B(2.2, 0.15, 1.8), 0xe63946, 0, 2.2, -0.35);
     for (const s of [-0.8, 0.8]) {
       part(B(0.5, 0.25, 0.1), 0xfff3b0, s, 1.1, 2.32);
       part(B(0.5, 0.25, 0.1), 0x8b0000, s, 1.1, -2.32);
@@ -34,13 +33,6 @@ export class Car {
       this.mesh.add(pivot);
       this.wheels.push({ pivot, w, front: z > 0 });
     }
-    // soft contact shade so the car sits on the road
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-    const g2 = cv.getContext('2d'), grad = g2.createRadialGradient(32, 32, 6, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(0,0,0,0.75)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
-    g2.fillStyle = grad; g2.fillRect(0, 0, 64, 64);
-    const shade = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
-    shade.rotation.x = -Math.PI / 2; shade.position.y = 0.06; this.mesh.add(shade);
     scene.add(this.mesh);
     this.reset();
   }
@@ -67,20 +59,22 @@ export class Car {
     this.vx = fx * fwd + lx; this.vz = fz * fwd + lz;
     this.heading += steer * CFG.TURN * (drift ? 1.3 : 1) * Math.max(-1, Math.min(1, fwd / 12)) * dt;
     const px = this.x, pz = this.z;
-    const ox = this.x, oz = this.z;
-    this.x += this.vx * dt; this.z += this.vz * dt;
-    const onDeck = this.y > 0.8 && deckAt(ox, oz) > 0.6;
+    for (let step = 0; step < 4; step++) {
+      const ox = this.x, oz = this.z;
+    this.x += this.vx * dt / 4; this.z += this.vz * dt / 4;
+    const onDeck = this.y > 0.8 && deckAt(ox, oz, this.y) > 0.6;
     // barriers: a car on a bridge or flyover cannot leave it sideways
-    if ((onDeck && deckAt(this.x, this.z) === 0) || (this.y > -0.5 && isRoad(ox, oz) && !isRoad(this.x, this.z) && nearWater(ox, oz))) {
+    if ((onDeck && deckAt(this.x, this.z, this.y) === 0) || (this.y > -0.5 && isRoad(ox, oz) && !isRoad(this.x, this.z) && nearWater(this.x, this.z))) {
       this.x = ox; this.z = oz; this.vx *= 0.6; this.vz *= 0.6;
     }
         this.collide(solids);
+    }
     this.speed = fwd;
 
     // ground the car and tilt it to the slope
     fx = Math.sin(this.heading); fz = Math.cos(this.heading);
     const at = (f, s) => heightAt(this.x + fx * f + fz * s, this.z + fz * f - fx * s, this.y);
-    const front = at(1.6, 0), rear = at(-1.6, 0), left = at(0, 1.2), right = at(0, -1.2);
+    const mid = at(0, 0), front = Math.max(at(1.6, 0), mid - 1), rear = Math.max(at(-1.6, 0), mid - 1), left = Math.max(at(0, 1.2), mid - 0.5), right = Math.max(at(0, -1.2), mid - 0.5);
     const ground = (front + rear) / 2;
     if (ground < this.y - 0.8) { this.vy -= 25 * dt; this.y = Math.max(ground, this.y + this.vy * dt); } // falling
     else { this.y = ground; this.vy = 0; }

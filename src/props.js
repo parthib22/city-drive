@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 import { chunkRng, heightAt } from './terrain.js';
-import { zone, riverDist, mountain, nearWater } from './city.js';
-import { roadAt, tunnelAt, line, exists, point, lift, warp, railPos, GAP } from './roads.js';
+import { zone, riverDist, mountain, nearWater, isAirport, rural } from './city.js';
+import { roadAt, tunnelAt, liftOf, level, line, exists, point, lift, warp, railPos, GAP } from './roads.js';
 import { translucent } from './graphics.js';
 
 // Facades and ground detail are drawn by shaders in world metres
@@ -75,28 +75,29 @@ export function makeProps() {
     let log = [];
     const block = (x, z, w, d, y0, y1) => { const s = { x0: x - w/2, x1: x + w/2, z0: z - d/2, z1: z + d/2, y0, y1 }; solids.push(s); return s; };
     // everything added since log was cleared breaks together
-    const fragile = s => { s.parts = log; };
+    const fragile = s => { s.parts = log; log = []; }; // close the list
     const inside = (x, z) => x >= ox && x < ox + S && z >= oz && z < oz + S;
     const airport = k === 'runway' || k === 'terminal';
 
     // roads and railway: short angled segments that follow each curved line
-    const run = (axis, c, width, rail, present) => {
+    const run = (axis, c, base, rail, present) => {
       const at = q => rail ? railPos(c, q) : c; // rails wander
       const [u, v] = warp(ox + 32, oz + 32), mid = axis === 0 ? v : axis === 1 ? u : (v - u) * 0.7071;
       const built = q => {
         const [a, b] = point(axis, at(q + 4), q + 4), j = zone(Math.floor(a / S), Math.floor(b / S));
-        return present(q) && !(j === 'sea' && !rail && width < 20) && j !== 'runway' && j !== 'terminal';
+        return present(q) && !isAirport(j);
       };
       for (let t = Math.floor((mid - 80) / 8) * 8; t < mid + 80; t += 8) {
         const a = point(axis, at(t), t), b = point(axis, at(t + 8), t + 8), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
         if (!inside(x, z) || !built(t)) continue;
+        const width = !rail && base === 10 && rural(x, z) ? 18 : base;
         const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.6;
-        const fly = axis === 0 && width > 10, y = fly ? lift(t + 4, c) : 0, slope = fly ? lift(t + 8, c) - lift(t, c) : 0;
+        const y = rail ? 0 : liftOf(axis, c, t + 4), slope = rail ? 0 : liftOf(axis, c, t + 8) - liftOf(axis, c, t);
         const tilt = -Math.atan(slope / 8), sx = Math.cos(yaw), sz = -Math.sin(yaw);
         // is this strip on top of a crossing road or rail?
         const crosses = off => !y && [-4, 0, 4].some(q => roadAt(x + sx * off + Math.sin(yaw) * q, z + sz * off + Math.cos(yaw) * q, rail ? 3 : axis).d < 0.5);
         const part = (off, base, w, h, color, d = len) => add('box', x + sx * off, y + base, z + sz * off, w, h, d, color, yaw, tilt);
-        const half = width / 2, wet = [-4, 0, 4].some(q => nearWater(x + Math.sin(yaw) * q, z + Math.cos(yaw) * q)), urban = k !== 'country' && k !== 'lake';
+        const half = width / 2, wet = [-8, -4, 0, 4, 8].some(q => nearWater(x + Math.sin(yaw) * q, z + Math.cos(yaw) * q)), urban = k !== 'country' && k !== 'lake';
         for (const e of [-1, 1]) if (!built(t + e * 8)) { // the road ends: barrier and dead end sign
           const ex = x + Math.sin(yaw) * e * 4, ez = z + Math.cos(yaw) * e * 4;
           if ([2, 8, 14].some(q => roadAt(ex + Math.sin(yaw) * e * q, ez + Math.cos(yaw) * e * q, axis).d < 1) || roadAt(ex, ez, axis).d < 1) continue;
@@ -105,10 +106,12 @@ export function makeProps() {
           for (let q = -half; q <= half; q += 2) block(ex + sx * q, ez + sz * q, 2, 2, y - 1, y + 3);
         }
         if (rail) {
-          part(0, -0.2, 7, 0.5, 0xb4b2ac); // light gravel, raised, with sloped shoulders
-          for (const s of [-1, 1]) add('box', x + sx * s * 4.3, y + 0.05, z + sz * s * 4.3, 1.8, 0.2, len, 0xa3a19b, yaw, 0, -s * 0.18);
-          for (const q of [-2, 2]) add('box', x + Math.sin(yaw) * q, 0.26, z + Math.cos(yaw) * q, 5, 0.1, 0.9, 0x4a3628, yaw);
-          for (const s of [-1.5, 1.5]) part(s, 0.32, 0.25, 0.1, 0x70757c);
+          part(0, -0.2, 9.6, 0.5, 0xb4b2ac);
+          for (const s of [-1, 1]) add('box', x + sx * s * 5.4, y + 0.05, z + sz * s * 5.4, 1.4, 0.2, len, 0xa3a19b, yaw, 0, -s * 0.22);
+          for (const s of [-2.3, 2.3]) {
+            for (const q of [-2, 2]) add('box', x + sx * s + Math.sin(yaw) * q, 0.26, z + sz * s + Math.cos(yaw) * q, 3, 0.08, 0.7, 0x4a3628, yaw);
+            for (const e of [-0.8, 0.8]) part(s + e, 0.31, 0.14, 0.08, 0x70757c);
+          }
           if (wet) { // steel truss bridge
             const steel = 0x5b7486;
             for (const s of [-5.8, 5.8]) {
@@ -122,29 +125,29 @@ export function makeProps() {
         } else {
           part(0, -0.35, width, 0.5 + (width === 26 ? 0.03 : width === 18 ? 0.018 : 0.006) + axis * 0.003, 0x4c4c4a);
           for (let lane = -half + 5; lane <= half - 5; lane += 4) if (!crosses(lane)) part(lane, 0.19, 0.12, 0.01, lane === 0 ? 0xffd34d : 0xeeeeee);
-          if (width === 26 && !wet) for (const s of [-1, 1]) { // guardrails on expressways
+          if (!urban && !wet && y < 0.3) for (const s of [-1, 1]) if (!crosses(s * (half - 0.3))) {
             const off = s * (half - 0.3);
-            if (crosses(off)) continue;
             part(off, 0.6, 0.2, 0.35, 0xc9ccd1); part(off, 0.15, 0.25, 0.45, 0x666b73, 0.4);
-            for (const q of [-3, -1, 1, 3]) block(x + sx * off + Math.sin(yaw) * q, z + sz * off + Math.cos(yaw) * q, 1.2, 1.2, y - 1, y + 3);
+            for (const n of [-3, -1, 1, 3]) block(x + sx * off + Math.sin(yaw) * n * len / 8, z + sz * off + Math.cos(yaw) * n * len / 8, 1.2, 1.2, y - 1, y + 3);
           }
-          if (width === 10 && urban && !wet) for (const s of [-1, 1]) if (!crosses(s * (half + 1.6))) part(s * (half + 1.6), -0.3, 3, 0.55, 0x99958c);
-          if (width < 26 && urban && Math.abs(t % 32) < 8 && !wet && !crosses(half + 2.8)) {
+          if (urban && !wet && y < 0.3) for (const s of [-1, 1]) if (!crosses(s * (half + 1.6))) part(s * (half + 1.6), -0.3, 3, 0.55, 0x99958c);
+          if (width < 26 && urban && y < 0.3 && Math.abs(t % 32) < 8 && !wet && !crosses(half + 2.8)) {
             const lx = x + sx * (half + 2.8), lz = z + sz * (half + 2.8);
             log = []; add('cyl', lx, 0, lz, 0.3, 6, 0.3, 0x555b66); add('lamp', lx, 5.8, lz, 0.9, 0.9, 0.9); fragile(block(lx, lz, 0.5, 0.5));
           }
         }
-        if (!rail && (wet || y > 1)) for (const s of [-1, 1]) for (const q of [-3, -1, 1, 3]) {
-          const px = x + sx * s * half + Math.sin(yaw) * q, pz = z + sz * s * half + Math.cos(yaw) * q;
+        if (!rail && (wet || y > 1)) for (const s of [-1, 1]) for (const n of [-3, -1, 1, 3]) {
+          const q = n * len / 8, px = x + sx * s * half + Math.sin(yaw) * q, pz = z + sz * s * half + Math.cos(yaw) * q;
           if (!y && roadAt(px, pz, axis).d < -0.2) continue;
-          add('box', px, y + slope * q / 8 + 0.1, pz, 0.4, 1.1, 2.4, 0xb23a2e, yaw, tilt);
+          add('box', px, y + slope * n / 8 + 0.1, pz, 0.4, 1.1, len / 4 + 1.2, 0xb23a2e, yaw, tilt);
           block(px, pz, 2, 2, y < 3.5 ? -1 : y - 1.5, y + 3);
         }
-        if ((y > 3 || wet) && t % 24 === 0 && (wet || Math.abs(warp(x, z)[1] - railPos(warp(x, z)[1], warp(x, z)[0])) > 14)) {
+        if ((y > 3 || wet) && t % 24 === 0 && roadAt(x, z, axis).d > 3 && // no pillar through a road below
+           (wet || Math.abs(warp(x, z)[1] - railPos(warp(x, z)[1], warp(x, z)[0])) > 14)) {
           add('cyl', x, wet ? -6 : 0, z, 2.2, (wet ? 5.6 : -0.4) + y, 2.2, 0x8a8780);
           block(x, z, 2.2, 2.2, -8, y - 1.5);
         }
-        if (!rail && width > 20 && axis === 0 && tunnelAt(x, z)) {
+        if (!rail && width > 10 && axis === 0 && tunnelAt(x, z)) {
           const reach = half + 1.5;
           for (const s of [-1, 1]) {
             part(s * reach, 0, 1.2, 8.5, 0x8a8780);
@@ -165,13 +168,40 @@ export function makeProps() {
     }
     run(1, v, 10, true, () => true);
 
+    // junction design: yellow box, stop lines and zebra crossings on all four arms
+    for (let i = Math.round(u / GAP[0]) - 1; i <= Math.round(u / GAP[0]) + 1; i++)
+      for (let j = Math.round(v / GAP[1]) - 1; j <= Math.round(v / GAP[1]) + 1; j++) {
+        const A = line(0, i), B = line(1, j), [x, z] = point(0, A.pos, B.pos);
+        if (!inside(x, z) || airport || !exists(0, i, B.pos) || !exists(1, j, A.pos) || tunnelAt(x, z) || level(i, j)) continue;
+        if (rural(x, z)) { A.width = Math.max(18, A.width); B.width = Math.max(18, B.width); }
+        const foot = k !== 'country' && k !== 'lake' && !nearWater(x, z);
+        const n = point(0, A.pos, B.pos + 4), e = point(1, B.pos, A.pos + 4);
+        const arm = (to, half, reach) => {
+          const yaw = Math.atan2(to[0] - x, to[1] - z), f = Math.sin(yaw), g = Math.cos(yaw);
+          const mark = (side, along, w, l, color, y = 0.2) => add('box', x + g * side + f * along, y, z - f * side + g * along, w, 0.01, l, color, yaw);
+          for (const s of [-1, 1]) {
+            mark(s * (half - 0.8), 0, 0.25, reach * 2 - 1.6, 0xffd34d);           // yellow box
+            for (let q = -half + 1; q <= half - 1; q += 1.6) if (foot) mark(q, s * (reach + 5), 0.8, 2.6, 0xeeeeee, 0.23); // zebra
+            mark(-s * half / 2, s * (reach + 7.4), half - 0.6, 0.4, 0xeeeeee);       // stop line
+          }
+          for (const t of [-1, 1]) add('box', x, 0.2, z, 0.2, 0.01, Math.hypot(half, reach) * 2 - 2.4, 0xffd34d, yaw + t * Math.atan2(half, reach));
+        };
+        arm(n, A.width / 2, B.width / 2);
+        const yaw = Math.atan2(e[0] - x, e[1] - z), f = Math.sin(yaw), g = Math.cos(yaw), half = B.width / 2, reach = A.width / 2;
+        for (const s of [-1, 1]) {
+          add('box', x + g * s * (half - 0.8), 0.2, z - f * s * (half - 0.8), 0.25, 0.01, reach * 2 - 1.6, 0xffd34d, yaw);
+          for (let q = -half + 1; q <= half - 1; q += 1.6) if (foot) add('box', x + g * q + f * s * (reach + 5), 0.23, z - f * q + g * s * (reach + 5), 0.8, 0.01, 2.6, 0xeeeeee, yaw);
+          add('box', x - g * s * half / 2 + f * s * (reach + 7.4), 0.2, z + f * s * half / 2 + g * s * (reach + 7.4), half - 0.6, 0.01, 0.4, 0xeeeeee, yaw);
+        }
+      }
+
     // signals and zebra crossings where north-south and east-west roads meet
     for (let i = Math.round(u / GAP[0]) - 1; i <= Math.round(u / GAP[0]) + 1; i++)
       for (let j = Math.round(v / GAP[1]) - 1; j <= Math.round(v / GAP[1]) + 1; j++) {
         const A = line(0, i), B = line(1, j), [x, z] = point(0, A.pos, B.pos);
-        if (!inside(x, z) || airport || k === 'sea' || k === 'country' || A.width > 20 || !exists(0, i, B.pos) || !exists(1, j, A.pos) || riverDist(x, z) < 1.6 || mountain(x, z) > 10) continue;
+        if (rural(x, z)) { A.width = Math.max(18, A.width); B.width = Math.max(18, B.width); }
+        if (!inside(x, z) || airport || level(i, j) || k === 'sea' || k === 'country' || A.width > 20 || !exists(0, i, B.pos) || !exists(1, j, A.pos) || riverDist(x, z) < 1.6 || mountain(x, z) > 10) continue;
         const ax = A.width / 2 + 1, bz = B.width / 2 + 1;
-        for (let q = -A.width / 2 + 1; q < A.width / 2; q += 2) add('box', x + q, 0.18, z - bz - 2, 1, 0.02, 3);
         for (const [s, g] of [[1, 'a'], [-1, 'b']]) {
           const px = x + s * ax, pz = z + s * bz, hx = px - s * 4;
           log = []; add('cyl', px, 0, pz, 0.35, 6.6, 0.35, 0x2b2f36); add('box', px - s * 2, 6.3, pz, 4, 0.2, 0.2, 0x2b2f36); add('box', hx, 5.6, pz, 2.2, 0.7, 0.7, 0x14161a);
@@ -195,19 +225,19 @@ export function makeProps() {
       if (rnd() < 0.3) plane(ox + 30, rnd() < 0.5 ? 0 : 20, oz + 32, Math.PI / 2, 0x2b6cb0);
     } else if (k === 'terminal') {
       add('bld', ox + 32, 0, oz + 50, 52, 10, 14, 0xd5e3ee); block(ox + 32, oz + 50, 52, 14);
-      add('cyl', ox + 58, 0, oz + 20, 4, 28, 4, 0xc7c2b8); add('bld', ox + 58, 28, oz + 20, 9, 4, 9, 0x8fd0e8); block(ox + 58, oz + 20, 4, 4);
+      if (zone(cx - 1, cz) !== 'terminal') add('cyl', ox + 58, 0, oz + 20, 4, 28, 4, 0xc7c2b8); if (zone(cx - 1, cz) !== 'terminal') add('bld', ox + 58, 28, oz + 20, 9, 4, 9, 0x8fd0e8); block(ox + 58, oz + 20, 4, 4);
       for (const x of [14, 40]) plane(ox + x, 0, oz + 24, 0, pick([0xd62828, 0x2a9d8f, 0xf4a261]));
-    } else if (k !== 'sea') {
+    } else if (k !== 'sea' && k !== 'airfield') {
       // railway station: platforms, canopy, hall and a waiting train
       const su = Math.round(u / 1500) * 1500 + 60, [sx, sz] = point(1, railPos(v, su), su);
       const clearOfRoads = () => { const [a, b] = point(1, railPos(v, su + 8), su + 8), h = Math.atan2(a - sx, b - sz);
         return [-20, -10, 0, 10, 20].every(d => [-9, 0, 9, 15, 20].every(s => roadAt(sx + Math.cos(h) * s + Math.sin(h) * d, sz - Math.sin(h) * s + Math.cos(h) * d, 3).d > 1)); };
-      if (inside(sx, sz) && clearOfRoads() && riverDist(sx, sz) > 1.8 && mountain(sx, sz) < 2) {
+      if (inside(sx, sz) && clearOfRoads() && [-40, -20, 0, 20, 40].every(d => !nearWater(sx + d, sz)) && riverDist(sx, sz) > 1.8 && mountain(sx, sz) < 2) {
         const b = point(1, railPos(v, su + 8), su + 8), yaw = Math.atan2(b[0] - sx, b[1] - sz);
         const at = (side, d, base, w, h, l, c, type = 'box') => add(type, sx + Math.cos(yaw) * side + Math.sin(yaw) * d, base, sz - Math.sin(yaw) * side + Math.cos(yaw) * d, w, h, l, c, yaw);
         for (const s of [-7, 7]) { at(s, 0, 0, 4, 0.6, 40, 0x99958c); at(s, 0, 4.2, 4.5, 0.3, 30, 0xa9503c); for (const d of [-12, 0, 12]) at(s, d, 0.6, 0.3, 3.6, 0.3, 0x444a55); }
         at(15, 0, 0, 9, 8, 24, 0xe8d5b7, 'bld'); block(sx + Math.cos(yaw) * 15, sz - Math.sin(yaw) * 15, 12, 20);
-        for (const d of [-13, 0, 13]) at(0, d, 0.4, 3.6, 3.6, 12, d > 0 ? 0xd62828 : 0x2b6cb0, 'bld');
+        for (const d of [-13, 0, 13]) at(2.3, d, 0.4, 3.6, 3.6, 12, d > 0 ? 0xd62828 : 0x2b6cb0, 'bld');
       }
       const style = { downtown: [10, 18, 22, 70], midrise: [9, 15, 8, 20], houses: [7, 10, 4, 5], docks: [9, 14, 4, 5] }[k];
       const placed = [], colors = [0x7fa8c9, 0xc96f53, 0xc7c2b8, 0xd9a441, 0x8a9a86, 0x5e7896, 0xf1ede4];
@@ -229,7 +259,7 @@ export function makeProps() {
               const h = style[2] + rnd() * rnd() * (style[3] - style[2]), color = pick(colors);
               log = []; add('bld', x, 0, z, deep, h, len, color, yaw);
               const solid = block(x, z, Math.abs(cs) * deep + Math.abs(sn) * len, Math.abs(sn) * deep + Math.abs(cs) * len);
-              if (k === 'houses') { add('cone', x, h, z, deep * 1.35, 3, len * 1.35, pick([0xa9503c, 0x4a5568]), yaw); fragile(solid); }
+              if (k === 'houses') { add('cone', x, h, z, deep * 1.35, 3, len * 1.35, pick([0xa9503c, 0x4a5568]), yaw); }
               else if (h > 40) add('bld', x, h, z, deep * 0.6, h * 0.3, len * 0.6, color, yaw);
             }
             t += len + 0.8;

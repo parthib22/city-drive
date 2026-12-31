@@ -40,7 +40,7 @@ export class WorldManager {
       n.set(vertexHeight(x - step, z) - vertexHeight(x + step, z), 2 * step,
         vertexHeight(x, z - step) - vertexHeight(x, z + step)).normalize();
       const kind = zone(cx, cz);
-      c.copy(h < -1 ? sand : ['park', 'country', 'houses', 'lake', 'runway'].includes(kind) ? grass : rock);
+      c.copy(h < -1 ? sand : ['park', 'country', 'houses', 'lake', 'runway', 'airfield'].includes(kind) ? grass : rock);
       pos.push(i * step, h, k * step); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b);
       uv.push(i * step / 8, k * step / 8);
     }

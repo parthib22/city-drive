@@ -34,14 +34,14 @@ const debris = makeDebris(scene), airship = makeAirship(scene);
 car.onSmash = s => {
   const vx = car.vx, vz = car.vz, color = s.smash();
   debris.burst((s.x0 + s.x1) / 2, car.y, (s.z0 + s.z1) / 2, 4, color, vx, vz);
-  audio.crash();
+  if (s.parts.some(part => part[0] === 'tree')) audio.crash();
 };
 car.onSplash = () => { debris.burst(car.x, -1.5, car.z, 2, new THREE.Color(0x9fd4ee), car.vx, car.vz); audio.crash(); };
 const menu = makeMenu(on => audio.pause(on), () => car.reset());
 const kmh = document.getElementById('kmh'), stats = document.getElementById('stats');
 chase.cam.position.set(0, 6, -12);
 
-let frames = 0, time = 0, last = performance.now();
+let pending = 0, frames = 0, time = 0, last = performance.now();
 const onKey = e => { if (e.code === 'KeyR' && !menu.paused) car.reset(); };
 const onResize = () => {
   chase.cam.aspect = innerWidth / innerHeight;
@@ -85,13 +85,14 @@ renderer.setAnimationLoop(now => {
   audio.update(dt, car, drifting, isRoad(car.x, car.z) ? 'road' : car.y < -0.3 ? 'sand' : kind === 'park' || kind === 'country' || kind === 'houses' ? 'grass' : 'road');
   drawMap(car);
   kmh.textContent = Math.round(Math.abs(car.speed) * 3.6);
+  if (pending) { renderer.setPixelRatio(ratio = pending); graphics.resize(ratio); pending = 0; }
   graphics.render(dt, car);
   frames++; time += raw;
   if (time >= 1) {
     const fps = Math.round(frames / time);
     stats.textContent = `${fps} fps, ${renderer.info.render.calls} draw calls, ${world.chunks.size} chunks, seed ${CFG.WORLD_SEED}`;
     const next = fps < 45 ? Math.max(0.6, ratio - 0.2) : fps > 57 ? Math.min(devicePixelRatio, Q.pixelRatio, ratio + 0.1) : ratio;
-    if (next !== ratio) { renderer.setPixelRatio(ratio = next); graphics.resize(ratio); }
+    if (next !== ratio) pending = next;
     frames = time = 0;
   }
 });
