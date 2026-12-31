@@ -1,6 +1,18 @@
 {
-  "latest": "v1.1",
+  "latest": "v1.2",
   "versions": [
+    {
+      "id": "v1.2",
+      "date": "2026-12-31T18:51:34+05:30",
+      "note": "Pipeline: mark v1.2 as a pre-release",
+      "changes": [
+        "Pipeline: mark v1.2 as a pre-release",
+        "Junction flyovers, rebuilt airports, natural waterlines and a calmer road network",
+        "Post-release: remove .prerelease marker, document v1.1 in CHANGELOG"
+      ],
+      "summary": "• New: junction flyovers — busy crossings stack in one or two levels with smooth ramps, and the car rides the deck it is actually on\n• New: airports are far more common and properly laid out — long runways, terminals and grass airfield rings; roads and rail never cross them and the ground stays dry\n• New: signalised junctions get yellow boxes, stop lines and zebra crossings on all four arms\n• New: the railway is double-tracked, with a wider gravel bed and a siding at stations\n• Changed: the road network is sparser and calmer — wider spacing, fewer highways, more avenues, rural streets widened to two lanes, and the diagonal expressway is gone\n• Changed: coasts, lakes and rivers look natural — wavy shorelines, organic lake shapes, and no more phantom ponds\n• Changed: runways, rail junctions and busy intersections are always kept dry\n• Changed: the car drives more solidly — sub-stepped collision stops tunneling through barriers at speed, terrain following is steadier, and stacked decks no longer confuse it\n• Changed: the car reverts to its classic boxy shape with flat red paint\n• Fixed: sharper 2× minimap that hides destroyed buildings; crash sound only on tree hits; no flicker when dynamic resolution adapts",
+      "prerelease": true
+    },
     {
       "id": "v1.1",
       "date": "2026-12-30T11:45:09+05:30",
