@@ -1,5 +1,5 @@
 // Network first, so a new version shows at once; the saved copy is only for offline play
-const PREFIX = 'city-drive-app-', CACHE = PREFIX + 'v1';
+const PREFIX = 'city-drive-app-', CACHE = PREFIX + 'v6';
 const FILES = ['./', 'index.html', 'style.css', 'dist/game.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 addEventListener('install', e => {
   // a file that is not there (single-file build) is simply skipped

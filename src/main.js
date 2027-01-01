@@ -11,8 +11,8 @@ import { makeSmoke } from './fx.js';
 import { makeAudio } from './audio.js';
 import { makeClouds } from './clouds.js';
 import { makeMenu } from './menu.js';
+import { makeTraffic } from './traffic.js';
 import { makeDebris } from './destruction.js';
-import { makeAirship } from './airship.js';
 import { makeSkyline } from './skyline.js';
 import { isRoad, zone } from './city.js';
 
@@ -30,11 +30,11 @@ const car = new Car(scene), skyline = makeSkyline(scene);
 world.update(car.x, car.z, Infinity);
 car.mesh.traverse(o => o.castShadow = true);
 const drawMap = makeMinimap(world), smoke = makeSmoke(scene), audio = makeAudio(), clouds = makeClouds(scene);
-const debris = makeDebris(scene), airship = makeAirship(scene);
+const debris = makeDebris(scene), traffic = makeTraffic(scene);
 car.onSmash = s => {
   const vx = car.vx, vz = car.vz, color = s.smash();
   debris.burst((s.x0 + s.x1) / 2, car.y, (s.z0 + s.z1) / 2, 4, color, vx, vz);
-  if (s.parts.some(part => part[0] === 'tree')) audio.crash();
+  if (s.parts.some(part => part[0].startsWith('veg'))) audio.crash();
 };
 car.onSplash = () => { debris.burst(car.x, -1.5, car.z, 2, new THREE.Color(0x9fd4ee), car.vx, car.vz); audio.crash(); };
 const menu = makeMenu(on => audio.pause(on), () => car.reset());
@@ -69,7 +69,7 @@ renderer.setAnimationLoop(now => {
   if (ratio > Q.pixelRatio) { renderer.setPixelRatio(ratio = Q.pixelRatio); graphics.resize(ratio); }
   clouds(menu.paused ? 0 : dt);
   const step = menu.paused ? 0 : dt;
-  debris.update(step); airship(step, car);
+  debris.update(step); audio.traffic(traffic(step, car));
   if (menu.paused) { // keep drawing so settings preview live
     world.update(car.x, car.z); skyline(car.x, car.z); graphics.render(0, car);
     return;

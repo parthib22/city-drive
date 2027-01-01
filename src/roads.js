@@ -1,18 +1,25 @@
 // Roads are lines in a warped (u,v) space, so they curve and meet at different angles
 import { CFG } from './config.js';
-import { watery, rural, riverDist, zone, isAirport } from './city.js';
+import { watery, rural, riverDist, zone, isAirport, airport } from './city.js';
 const p = CFG.WORLD_SEED % 628 / 100, R = 0.7071;
 const rand = (a, b) => { const s = Math.sin(a * 91.7 + b * 47.3 + p) * 43758.5453; return s - Math.floor(s); };
 export const warp = (x, z) => [x + 30 * Math.sin(z / 130 + p) + 14 * Math.sin(x / 97 + z / 211),
   z + 30 * Math.sin(x / 150 + p * 2) + 14 * Math.sin(z / 83 + x / 190)];
+// the warp stretches space, so divide by its slope to get true world distances across a road
+export function stretch(axis, x, z) {
+  const a = Math.cos(x / 97 + z / 211), b = Math.cos(z / 83 + x / 190);
+  return axis === 0 ? Math.hypot(1 + 14 / 97 * a, 30 / 130 * Math.cos(z / 130 + p) + 14 / 211 * a)
+    : Math.hypot(30 / 150 * Math.cos(x / 150 + p * 2) + 14 / 190 * b, 1 + 14 / 83 * b);
+}
 // axis 0 runs north-south, 1 east-west, 2 is the diagonal expressway
 export const GAP = [190, 210, 1800];
 export function line(axis, i) {
   const pos = i * GAP[axis] + (axis < 2 ? (rand(i, axis) - 0.5) * 60 : 300);
-  const width = axis === 2 || (axis === 0 && i % 9 === 0) ? 26 : 18; // one width per road for its whole length
+  const width = axis === 2 || (axis === 0 && i % 9 === 0) ? 39 : 27; // one width per road for its whole length
   return { pos, width };
 }
 export function massif(v, u) {
+  return null; // mountains and tunnels removed
   const i = Math.round(u / GAP[0] / 9) * 9, k = Math.round(v / 720), cu = line(0, i).pos, cv = k * 720;
   if (rand(i + 3, k + 11) > 0.1 || Math.abs(cv - railPos(cv, cu)) < 280 || Math.hypot(cu, cv) < 600 || Math.abs((cu + cv) * R - line(2, Math.round(((cu + cv) * R - 300) / GAP[2])).pos) < 200) return null;
   return { u: cu, v: cv, r: 170 };
@@ -21,6 +28,11 @@ export function exists(axis, i, t) {
   if (axis === 2) return false; // some street stretches are missing: bigger blocks
   const { width, pos } = line(axis, i);
   const u = axis === 0 ? pos : axis === 1 ? t : (pos - t) * R, v = axis === 0 ? t : axis === 1 ? pos : (pos + t) * R;
+  const field = (x, z) => airport(Math.floor(x / 64), Math.floor(z / 64));
+  if ([-90, 0, 90].some(a => [-90, 0, 90].some(b => field(u + a, v + b)))) {
+    const [x, z] = point(axis, pos, t), h = width / 2 + 6;
+    if ([-h, 0, h].some(o => field(x + (axis ? 0 : o), z + (axis ? o : 0)))) return false;
+  }
   const m = massif(v, u); // only the highway goes through a mountain
   if (m && !(axis === 0 && width > 10) && Math.hypot(u - m.u, v - m.v) < m.r + 20
     && riverDist(...point(axis, pos, t)) > 3) return false;
@@ -40,6 +52,7 @@ export function lift(v, u) {
   let no = flat.get(key);
   if (no === undefined) {
     no = Math.abs((u + rv) * R - line(2, Math.round(((u + rv) * R - 300) / GAP[2])).pos) < 260
+      || [-180, -135, -90, -45, 0, 45, 90, 135, 180].some(q => !exists(0, Math.round(u / GAP[0]), rv + q))
       || [-180, -135, -90, -45, 0, 45, 90, 135, 180].some(q => watery(...point(0, u, rv + q)));
     // never ramp across a side road: it would pass through the low end
     const near = Math.round(rv / GAP[1]);
@@ -50,7 +63,7 @@ export function lift(v, u) {
   return no ? 0 : 7 * k * k * (3 - 2 * k);
 }
 // Junction flyovers: level 1 = north-south flies over, level 2 = east-west flies and north-south flies over that
-const LOW = 6.5, HIGH = 12.5, FLAT = 24, junctions = new Map();
+const LOW = 6.5, HIGH = 12.5, FLAT = 32, junctions = new Map();
 export function level(i, j) {
   const key = i + ',' + j;
   if (!junctions.has(key)) junctions.set(key, plan(i, j));
@@ -93,7 +106,7 @@ export function deckAt(x, z, y = 0) {
   for (const axis of [0, 1]) {
     const across = axis ? v : u, l = line(axis, Math.round(across / GAP[axis]));
     const width = l.width === 10 && rural(x, z) ? 18 : l.width;
-    if (Math.abs(across - l.pos) > width / 2 + 0.5) continue;
+    if (Math.abs(across - l.pos) / stretch(axis, x, z) > width / 2 + 0.5) continue;
     const h = liftOf(axis, l.pos, axis ? u : v);
     if (h > best && h <= y + 2.5) best = h;
   }
@@ -101,7 +114,7 @@ export function deckAt(x, z, y = 0) {
 }
 export function tunnelAt(x, z) {
   const [u, v] = warp(x, z), m = massif(v, u);
-  return !!m && Math.abs(u - m.u) < 17 && Math.abs(v - m.v) < m.r * 0.7;
+  return !!m && Math.abs(u - m.u) < 23 && Math.abs(v - m.v) < m.r * 0.7;
 }
 export function roadAt(x, z, skip) {
   const [u, v] = warp(x, z), best = { d: Math.abs(v - railPos(v, u)) - 6, axis: 3, width: 10, v, u };
@@ -113,7 +126,7 @@ export function roadAt(x, z, skip) {
     for (let i = n - 1; i <= n + 1; i++) {
       const l = line(axis, i);
       if (l.width === 10 && rural(x, z)) l.width = 18;
-      const d = Math.abs(across - l.pos) - l.width / 2;
+      const d = Math.abs(across - l.pos) / stretch(axis, x, z) - l.width / 2;
       if (d < best.d && exists(axis, i, along)) Object.assign(best, { d, axis, width: l.width });
     }
   }

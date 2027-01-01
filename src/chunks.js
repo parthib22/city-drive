@@ -5,6 +5,7 @@ import { makeProps } from './props.js';
 import { pbrSet } from './textures.js';
 import { makeWater } from './graphics.js';
 
+const concrete = new THREE.Color(0x55565a);
 const { CHUNK_SIZE: S, SEGMENTS: N } = CFG;
 const sand = new THREE.Color(0xc2a875), grass = new THREE.Color(0x4b5a2e), rock = new THREE.Color(0x6e675c);
 
@@ -20,7 +21,7 @@ export class WorldManager {
       s.vertexShader = 'varying float vSlope; varying vec3 vPos;\n' + s.vertexShader.replace('#include <begin_vertex>',
         `#include <begin_vertex>
          vPos = (modelMatrix * vec4(position,1.0)).xyz; vSlope = 1.0 - normal.y;
-         transformed.y += smoothstep(0.03,0.2,vSlope) * step(1.0, position.y) * abs(sin(vPos.x*0.9)*sin(vPos.z*1.1) + sin(vPos.x*0.37+vPos.z*0.53)) * 0.8;`);
+         transformed.y += smoothstep(0.03,0.2,vSlope) * 0.0 * abs(sin(vPos.x*0.9)*sin(vPos.z*1.1) + sin(vPos.x*0.37+vPos.z*0.53)) * 0.8;`);
       s.fragmentShader = 'varying float vSlope; varying vec3 vPos;\n' + s.fragmentShader.replace('#include <color_fragment>',
         `#include <color_fragment>
          float lum = dot(diffuseColor.rgb, vec3(0.333));
@@ -40,7 +41,7 @@ export class WorldManager {
       n.set(vertexHeight(x - step, z) - vertexHeight(x + step, z), 2 * step,
         vertexHeight(x, z - step) - vertexHeight(x, z + step)).normalize();
       const kind = zone(cx, cz);
-      c.copy(h < -1 ? sand : ['park', 'country', 'houses', 'lake', 'runway', 'airfield'].includes(kind) ? grass : rock);
+      c.copy(h < -1 ? sand : ['downtown', 'midrise', 'docks'].includes(kind) ? concrete : ['park', 'country', 'houses', 'lake', 'runway', 'airfield'].includes(kind) ? grass : rock);
       pos.push(i * step, h, k * step); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b);
       uv.push(i * step / 8, k * step / 8);
     }

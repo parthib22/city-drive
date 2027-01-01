@@ -12,6 +12,7 @@ const GROUPS = {
   Driving: [[CFG,'MAX_SPEED','Top speed',15,90,1], [CFG,'ACCEL','Acceleration',8,60,1], [CFG,'BRAKE','Braking',10,90,1], [CFG,'TURN','Steering',0.8,3.5,0.1], [CFG,'FOV','Field of view',45,100,1]],
   Graphics: [[Q,'exposure','Brightness',0.2,1.2,0.05], [Q,'fogDensity','Fog',0,0.012,0.0004], [Q,'pixelRatio','Max resolution',0.6,2,0.1], [CFG,'RENDER_DISTANCE','Render distance',1,5,1], [Q,'godRays','God rays'], [Q,'motionBlur','Motion blur'], [Q,'colorGrade','Color grading'], [Q,'dust','Dust particles'], [Q,'reflections','Water reflections *'], [Q,'shadows','Shadows *']],
   Sky: [[CFG,'CLOUD_DENSITY','Cloud density',0,1,0.05], [CFG,'CLOUD_HEIGHT','Cloud altitude',80,400,10], [CFG,'WIND','Wind speed',0,40,1]],
+  'Flights and trains': [[CFG,'FLIGHTS','Flights in the sky',0,16,1], [CFG,'AIRPORT_GAP','Seconds between runway flights',5,120,5], [CFG,'TRAINS','Trains per station gap',0,3,1], [CFG,'TRAIN_SPEED','Train speed',10,80,5]],
   Audio: [[CFG,'VOLUME','Master',0,1,0.05], [CFG,'ENGINE_VOLUME','Engine',0,1,0.05], [CFG,'EFFECTS_VOLUME','Effects',0,1,0.05], [CFG,'AMBIENCE_VOLUME','Ambience',0,1,0.05]]
 };
 export function makeMenu(onPause, onResetCar) {

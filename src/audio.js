@@ -33,6 +33,8 @@ export function makeAudio() {
     layer('roll', hiss(), 'bandpass', 400, 'effects');
     layer('wind', hiss(), 'lowpass', 300, 'ambience');
     layer('city', hiss(), 'lowpass', 140, 'ambience');
+    layer('rumble', hiss(), 'lowpass', 110, 'effects'); layer('jet', hiss(), 'bandpass', 700, 'effects');
+    layer('whine', node('Oscillator', { type: 'sawtooth', frequency: 950 }), 'bandpass', 1900, 'effects');
   };
   // one-shot sound; farther ones are quieter, duller and more reverberant
   const hit = (freq, length, gain, out, far = 0, tone = false) => {
@@ -72,6 +74,13 @@ export function makeAudio() {
       }
     },
     crash() { if (ac) { hit(700, 0.45, 0.7, 'effects'); hit(2600, 0.2, 0.3, 'effects'); } },
+    // louder as a train or a landing or departing aircraft comes closer
+    traffic(near) {
+      if (!ac) return;
+      const train = Math.max(0, 1 - near.train / 140) ** 2, jet = Math.max(0, 1 - near.plane / 500) ** 2;
+      to(loop.rumble.g, train * 0.9); to(loop.jet.g, jet * 0.8); to(loop.jet.f, 350 + jet * 1100); to(loop.whine.g, jet * 0.05);
+      if (train > 0.05 && ac.currentTime % 0.55 < 0.02) { hit(900, 0.06, train * 0.5, 'effects'); hit(600, 0.08, train * 0.4, 'effects'); }
+    },
     pause(on) { paused = on; if (ac) on ? ac.suspend() : ac.resume(); },
     dispose() { removeEventListener('keydown', onKey); removeEventListener('pointerdown', start); ac?.close(); ac = null; }
   };

@@ -1,4 +1,4 @@
-import { isRoad, zone, nearWater } from "./city.js";
+import { isRoad, zone, nearWater, rural, bankDepth } from "./city.js";
 import { deckAt } from "./roads.js";
 import { point, line } from "./roads.js";
 import * as THREE from "three";
@@ -23,6 +23,15 @@ export class Car {
       part(B(0.5, 0.25, 0.1), 0xfff3b0, s, 1.1, 2.32);
       part(B(0.5, 0.25, 0.1), 0x8b0000, s, 1.1, -2.32);
     }
+    for (const z of [-2.42, 2.42]) part(B(2.6, 0.3, 0.3), 0x9aa0a8, 0, 0.75, z);
+    part(B(1, 0.35, 0.1), 0x15171b, 0, 1.05, 2.34); part(B(0.7, 0.25, 0.08), 0xf2f2f2, 0, 0.9, -2.34);
+    for (const s of [-1, 1]) {
+      part(B(0.35, 0.25, 0.2), 0x9a111c, s * 1.42, 1.65, 0.75); part(B(0.06, 0.55, 0.85), 0x8fb4d8, s * 1.08, 1.82, 0.15);
+      part(B(0.06, 0.55, 0.75), 0x8fb4d8, s * 1.08, 1.82, -0.8); part(B(0.08, 0.08, 0.35), 0xd0d4da, s * 1.22, 1.3, -0.1);
+      part(B(0.12, 0.1, 1.7), 0x2b2f36, s * 0.85, 2.34, -0.35); part(B(0.2, 0.2, 2.2), 0x2b2f36, s * 1.18, 0.62, 0);
+      for (const z of [-1.5, 1.5]) { part(B(0.3, 0.18, 1.5), 0x2b2f36, s * 1.22, 1.3, z); part(B(0.08, 0.5, 0.5), 0xc9ccd1, s * 1.52, 0.6, z); }
+    }
+    part(B(0.22, 0.22, 0.4), 0x55595f, 0.7, 0.55, -2.5); part(B(1.9, 0.6, 0.06), 0x8fb4d8, 0, 1.82, 0.83);
     const wheel = new THREE.CylinderGeometry(0.6, 0.6, 0.5, 12);
     wheel.rotateZ(Math.PI/2);
     this.wheels = [];
@@ -65,10 +74,16 @@ export class Car {
     this.x += this.vx * dt / 4; this.z += this.vz * dt / 4;
     const onDeck = this.y > 0.8 && deckAt(ox, oz, this.y) > 0.6;
     // barriers: a car on a bridge or flyover cannot leave it sideways
-    if ((onDeck && deckAt(this.x, this.z, this.y) === 0) || (this.y > -0.5 && isRoad(ox, oz) && !isRoad(this.x, this.z) && nearWater(this.x, this.z))) {
+    if ((onDeck && deckAt(this.x, this.z, this.y) === 0) || (this.y > -0.5 && isRoad(ox, oz) && !isRoad(this.x, this.z) && nearWater(this.x, this.z) && (rural(this.x, this.z) || bankDepth(this.x, this.z) > 1.1))) {
       this.x = ox; this.z = oz; this.vx *= 0.6; this.vz *= 0.6;
     }
         this.collide(solids);
+      const over = (x, z) => Math.max(bankDepth(x, z) - 1.1,
+        bankDepth(x + fx * 2.4, z + fz * 2.4) - 2.3, bankDepth(x - fx * 2.4, z - fz * 2.4) - 2.3);
+      if (this.y < 2.5 && !isRoad(this.x, this.z)) {
+        const now = over(this.x, this.z);
+        if (now > 0 && now > over(ox, oz)) { this.x = ox; this.z = oz; this.vx *= -0.2; this.vz *= -0.2; }
+      }
     }
     this.speed = fwd;
 
