@@ -78,10 +78,17 @@ jobs:
           # a .prerelease file in the repo marks this version as a GitHub pre-release
           PRERELEASE=""
           if [ -f .prerelease ]; then PRERELEASE="--prerelease"; fi
+          # a plain-text first line in the tag message titles the release
+          TITLE="$VERSION"
+          FIRST=$(git tag -l --format='%(contents)' "$VERSION" 2>/dev/null | head -1)
+          case "$FIRST" in
+            ''|'•'*|'-'*|'*'*|'#'*) ;;
+            *) TITLE="$VERSION — $FIRST" ;;
+          esac
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release edit "$VERSION" --notes-file /tmp/changelog.md $PRERELEASE
+            gh release edit "$VERSION" --title "$TITLE" --notes-file /tmp/changelog.md $PRERELEASE
           else
-            gh release create "$VERSION" --title "$VERSION" --notes-file /tmp/changelog.md $PRERELEASE
+            gh release create "$VERSION" --title "$TITLE" --notes-file /tmp/changelog.md $PRERELEASE
           fi
 
       - name: Publish to gh-pages
