@@ -7,6 +7,20 @@ All notable changes to **City Drive**, newest first.
   version's git tag message (legacy v0.x versions were backfilled by diffing
   the archived snapshots).
 
+## v2.0 — 2027-01-02 · The Voxels and Animations Update
+
+- New: animated trains — passenger and freight consists (tankers, hoppers, containers) run both directions along the winding rail, slowing for station stops; the rumble and horns swell as they pass, and they are solid, so never stand on the tracks
+- New: animated aircraft — airliners and prop planes in six liveries land and take off on real approach paths at every airport, with distant traffic crossing the high sky; jet roar and turbine whine track their distance
+- New: airport service roads — every airport now connects to the highway grid by a connector road, so you can drive right up to the runway (parked aircraft are solid too)
+- New: Settings → Flights and trains — adjust sky traffic (0–16), runway frequency, trains per corridor (0–3) and train speed
+- Changed: voxel models gained structural detail — the car now has bumpers, grille, mirrors and trim; four new voxel tree and shrub types; traffic lights rebuilt as corner-mounted gantries; app icons redrawn
+- Changed: roads are wider and measured in true world distance — the curved-space warp no longer squeezes them; lane markings rescaled; footpaths line city streets and downtown ground turns concrete
+- Changed: mountains and tunnels are gone — gentle noise hills and rolling countryside replace them; city rivers get straight walled banks, and steep banks now push the car back instead of being climbable
+- Removed: the airship — the sky belongs to the planes now
+- Also: the offline app cache refreshes (service worker v6), so installed apps pick up the new version
+
+First proper (non-prerelease) release since v1.0 — GitHub's "Latest" badge moves to v2.0.
+
 ## v1.3 (pre-release) — 2027-01-01
 
 - New: install City Drive as an app — Settings > App > Install app (or your browser menu / Add to Home Screen on iPhone); it keeps playing offline once installed
